@@ -2,12 +2,18 @@ import "server-only";
 
 import Stripe from "stripe";
 
-export function getStripe() {
-	const secretKey = process.env.STRIPTE_SECRET_KEY;
+let stripe: Stripe | undefined;
 
-	if (!secretKey) {
-		throw new Error("Missing STRIPE_SECRET_KEY");
+export function getStripe(): Stripe {
+	if (!stripe) {
+		const secretKey = process.env.STRITE_SECRET_KEY;
+
+		if (!secretKey) {
+			throw new Error("Missing STRIPE_SECRET_KEY");
+		}
+
+		stripe = new Stripe(secretKey);
 	}
 
-	return new Stripe(secretKey);
+	return stripe;
 }

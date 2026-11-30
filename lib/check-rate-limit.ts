@@ -3,15 +3,20 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { getRequestIp } from "@/lib/request-ip";
 
+type RateLimitScope = "waitlist" | "shipping" | "checkout";
+
 export async function checkRateLimit(
-	request: Request
+	request: Request,
+	scope: RateLimitScope
 ): Promise<Response | null> {
-	// Desactivar rate limiting en desarrollo local.
 	if (process.env.NODE_ENV === "development") {
 		return null;
 	}
 
-	const { waitlistRateLimit } = await import("@/lib/rate-limit");
+	const unavailableMessage =
+		scope === "waitlist"
+			? "El registro no está disponible temporalmente."
+			: "El servicio no está disponible temporalmente.";
 
 	const ip = getRequestIp(request);
 
@@ -19,22 +24,31 @@ export async function checkRateLimit(
 		return Response.json(
 			{
 				code: "IP_UNAVAILABLE",
-				error: "El registro no está disponible temporalmente.",
+				error: unavailableMessage,
 			},
 			{ status: 503 }
 		);
 	}
 
-	const secret = process.env.RATE_LIMIT_HASH_SECRET;
-
-	if (!secret) {
-		throw new Error("Missing RATE_LIMIT_HASH_SECRET");
-	}
-
-	const identifier = createHmac("sha256", secret).update(ip).digest("hex");
-
 	try {
-		const { success, reset } = await waitlistRateLimit.limit(identifier);
+		const secret = process.env.RATE_LIMIT_HASH_SECRET;
+
+		if (!secret) {
+			throw new Error("Missing RATE_LIMIT_HASH_SECRET");
+		}
+
+		const { waitlistRateLimit, shippingRateLimit, checkoutRateLimit } =
+			await import("@/lib/rate-limit");
+
+		const limiters = {
+			waitlist: waitlistRateLimit,
+			shipping: shippingRateLimit,
+			checkout: checkoutRateLimit,
+		};
+
+		const identifier = createHmac("sha256", secret).update(ip).digest("hex");
+
+		const { success, reset } = await limiters[scope].limit(identifier);
 
 		if (!success) {
 			return Response.json(
@@ -55,12 +69,12 @@ export async function checkRateLimit(
 
 		return null;
 	} catch (error) {
-		console.error("Rate limiting failed:", error);
+		console.error(`[rate-limit:${scope}]`, error);
 
 		return Response.json(
 			{
 				code: "SERVICE_UNAVAILABLE",
-				error: "El registro no está disponible temporalmente.",
+				error: unavailableMessage,
 			},
 			{ status: 503 }
 		);

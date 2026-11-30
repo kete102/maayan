@@ -38,7 +38,7 @@ function isRegistrationResult(value: unknown): value is RegistrationResult {
 export async function POST(request: Request) {
 	try {
 		// 1. Rate limiting
-		const rateLimitResponse = await checkRateLimit(request);
+		const rateLimitResponse = await checkRateLimit(request, "waitlist");
 
 		if (rateLimitResponse) {
 			return rateLimitResponse;

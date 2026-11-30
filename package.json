@@ -8,10 +8,16 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "db:types": "bash scripts/db-types.sh"
+    "db:types": "bash scripts/db-types.sh",
+    "test:db": "supabase test db",
+    "test:db:concurrency": "bash supabase/tests/concurrency/run.sh",
+    "test:db:all": "pnpm run test:db && pnpm run test:db:concurrency"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
+    "@stripe/cli": "^1.55.15",
+    "@stripe/react-stripe-js": "^7.1.0",
+    "@stripe/stripe-js": "^10.4.0",
     "@supabase/supabase-js": "^2.118.0",
     "@tailwindcss/typography": "^0.5.20",
     "@upstash/ratelimit": "^2.2.1",
@@ -27,6 +33,7 @@
     "react-dom": "^19",
     "react-markdown": "^10.1.0",
     "resend": "^6.38.1",
+    "stripe": "^23.2.0",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.7"
   },

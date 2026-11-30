@@ -58,20 +58,25 @@ export type Database = {
 			orders: {
 				Row: {
 					access_token_hash: string;
+					confirmation_email_sent_at: string | null;
 					created_at: string;
 					currency: string;
-					customer_email: string;
+					customer_email: string | null;
+					discount_cents: number;
+					discount_code: string | null;
 					id: string;
-					shipping_address_line1: string;
+					paid_at: string | null;
+					shipping_address_line1: string | null;
 					shipping_address_line2: string | null;
 					shipping_cents: number;
-					shipping_city: string;
-					shipping_country_code: string;
-					shipping_name: string;
+					shipping_city: string | null;
+					shipping_country_code: string | null;
+					shipping_name: string | null;
 					shipping_phone: string | null;
-					shipping_postal_code: string;
-					shipping_region: string;
+					shipping_postal_code: string | null;
+					shipping_region: string | null;
 					status: string;
+					stripe_checkout_session_id: string | null;
 					stripe_payment_intent_id: string | null;
 					subtotal_cents: number;
 					total_cents: number;
@@ -80,20 +85,25 @@ export type Database = {
 				ComputedFields: never;
 				Insert: {
 					access_token_hash: string;
+					confirmation_email_sent_at?: string | null;
 					created_at?: string;
 					currency?: string;
-					customer_email: string;
+					customer_email?: string | null;
+					discount_cents?: number;
+					discount_code?: string | null;
 					id?: string;
-					shipping_address_line1: string;
+					paid_at?: string | null;
+					shipping_address_line1?: string | null;
 					shipping_address_line2?: string | null;
 					shipping_cents?: number;
-					shipping_city: string;
-					shipping_country_code?: string;
-					shipping_name: string;
+					shipping_city?: string | null;
+					shipping_country_code?: string | null;
+					shipping_name?: string | null;
 					shipping_phone?: string | null;
-					shipping_postal_code: string;
-					shipping_region: string;
+					shipping_postal_code?: string | null;
+					shipping_region?: string | null;
 					status?: string;
+					stripe_checkout_session_id?: string | null;
 					stripe_payment_intent_id?: string | null;
 					subtotal_cents: number;
 					total_cents: number;
@@ -101,20 +111,25 @@ export type Database = {
 				};
 				Update: {
 					access_token_hash?: string;
+					confirmation_email_sent_at?: string | null;
 					created_at?: string;
 					currency?: string;
-					customer_email?: string;
+					customer_email?: string | null;
+					discount_cents?: number;
+					discount_code?: string | null;
 					id?: string;
-					shipping_address_line1?: string;
+					paid_at?: string | null;
+					shipping_address_line1?: string | null;
 					shipping_address_line2?: string | null;
 					shipping_cents?: number;
-					shipping_city?: string;
-					shipping_country_code?: string;
-					shipping_name?: string;
+					shipping_city?: string | null;
+					shipping_country_code?: string | null;
+					shipping_name?: string | null;
 					shipping_phone?: string | null;
-					shipping_postal_code?: string;
-					shipping_region?: string;
+					shipping_postal_code?: string | null;
+					shipping_region?: string | null;
 					status?: string;
+					stripe_checkout_session_id?: string | null;
 					stripe_payment_intent_id?: string | null;
 					subtotal_cents?: number;
 					total_cents?: number;
@@ -259,6 +274,10 @@ export type Database = {
 					confirmation_email_status: string;
 					discount_code: string | null;
 					discount_code_expires_at: string | null;
+					discount_code_reserved_order_id: string | null;
+					discount_code_reserved_until: string | null;
+					discount_code_used_at: string | null;
+					discount_code_used_order_id: string | null;
 					id: number;
 					privacy_accepted_at: string;
 					user_email: string;
@@ -276,6 +295,10 @@ export type Database = {
 					confirmation_email_status?: string;
 					discount_code?: string | null;
 					discount_code_expires_at?: string | null;
+					discount_code_reserved_order_id?: string | null;
+					discount_code_reserved_until?: string | null;
+					discount_code_used_at?: string | null;
+					discount_code_used_order_id?: string | null;
 					id?: number;
 					privacy_accepted_at: string;
 					user_email: string;
@@ -292,13 +315,32 @@ export type Database = {
 					confirmation_email_status?: string;
 					discount_code?: string | null;
 					discount_code_expires_at?: string | null;
+					discount_code_reserved_order_id?: string | null;
+					discount_code_reserved_until?: string | null;
+					discount_code_used_at?: string | null;
+					discount_code_used_order_id?: string | null;
 					id?: number;
 					privacy_accepted_at?: string;
 					user_email?: string;
 					user_last_name?: string;
 					user_name?: string;
 				};
-				Relationships: [];
+				Relationships: [
+					{
+						foreignKeyName: "waitlist_discount_reserved_order_fkey";
+						columns: ["discount_code_reserved_order_id"];
+						isOneToOne: false;
+						referencedRelation: "orders";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "waitlist_discount_used_order_fkey";
+						columns: ["discount_code_used_order_id"];
+						isOneToOne: false;
+						referencedRelation: "orders";
+						referencedColumns: ["id"];
+					},
+				];
 			};
 		};
 		Views: {
@@ -307,6 +349,16 @@ export type Database = {
 		Functions: {
 			claim_waitlist_email: { Args: { p_email?: string }; Returns: Json };
 			consume_reservation: { Args: { p_order_id: string }; Returns: string };
+			create_checkout_order: {
+				Args: {
+					p_access_token_hash: string;
+					p_discount_code?: string;
+					p_product_id: string;
+					p_quantity: number;
+					p_shipping_cents: number;
+				};
+				Returns: Json;
+			};
 			finish_waitlist_email: {
 				Args: { p_email: string; p_success: boolean; p_token: string };
 				Returns: boolean;
@@ -321,6 +373,10 @@ export type Database = {
 				Returns: Json;
 			};
 			release_reservation: { Args: { p_order_id: string }; Returns: string };
+			reserve_discount_code: {
+				Args: { p_code: string; p_order_id: string; p_ttl?: string };
+				Returns: number;
+			};
 			reserve_stock: {
 				Args: {
 					p_order_id: string;

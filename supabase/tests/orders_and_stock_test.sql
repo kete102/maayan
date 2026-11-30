@@ -91,6 +91,7 @@ select ok(
     and pg_get_constraintdef(oid) like '%cancelled%'
     and pg_get_constraintdef(oid) like '%fulfilled%'
     and pg_get_constraintdef(oid) like '%refunded%'
+    and pg_get_constraintdef(oid) like '%pending_refund%'
    from pg_constraint
    where conrelid = 'public.orders'::regclass and conname = 'orders_status_check')
   and (select pg_get_constraintdef(oid) like '%active%'
@@ -122,7 +123,7 @@ select throws_ok(
     'Test User', '1 Test Street', 'Madrid', 'Madrid', '28001'
   )$$,
   '23514', null,
-  'order total must equal subtotal plus shipping'
+  'order total must equal subtotal minus discount plus shipping'
 );
 
 select throws_ok(
@@ -174,23 +175,40 @@ select throws_ok(
   'reservation quantity must match the order line'
 );
 
+-- Simulate an expired reservation that has not
+-- been explicitly released yet.
+
 update public.stock_reservations
 set expires_at = now() - interval '1 minute'
 where order_id = '10000000-0000-0000-0000-000000000001';
 
-select lives_ok(
-  $$select public.reserve_stock(
+-- Repeating the operation returns the existing reservation.
+
+select is(
+  public.reserve_stock(
     '10000000-0000-0000-0000-000000000001',
     (select id from public.products where slug = 'origen'),
     2
-  )$$,
-  'expired reservation can be renewed'
+  ),
+  (
+    select id
+    from public.stock_reservations
+    where order_id = '10000000-0000-0000-0000-000000000001'
+  ),
+  'repeating an expired active reservation returns the same id'
 );
 
+-- Retrying must not extend the reservation expiry.
+
 select ok(
-  (select expires_at > now() and status = 'active'
-   from public.stock_reservations where order_id = '10000000-0000-0000-0000-000000000001'),
-  'renewed reservation is active and has a future expiry'
+  (
+    select
+      expires_at = now() - interval '1 minute'
+      and status = 'active'
+    from public.stock_reservations
+    where order_id = '10000000-0000-0000-0000-000000000001'
+  ),
+  'retrying an expired active reservation preserves its original expiry'
 );
 
 insert into public.orders (

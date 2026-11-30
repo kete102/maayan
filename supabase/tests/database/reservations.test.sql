@@ -28,7 +28,7 @@ VALUES (
     'Test product',
     'Product for reservation testing',
     3300,
-    30,
+    4,
     true
 );
 
@@ -112,7 +112,7 @@ SELECT is(
         FROM public.products
         WHERE id = '00000000-0000-4000-8000-000000000001'
     ),
-    28,
+    2,
     'Payment should deduct two units from physical stock'
 );
 
@@ -210,7 +210,7 @@ SELECT is(
         FROM public.products
         WHERE id = '00000000-0000-4000-8000-000000000001'
     ),
-    28,
+    2,
     'Repeated payment should not deduct stock again'
 );
 
@@ -291,7 +291,7 @@ SELECT is(
         FROM public.products
         WHERE id = '00000000-0000-4000-8000-000000000001'
     ),
-    28,
+    2,
     'Cancellation should not modify physical stock'
 );
 
@@ -326,7 +326,7 @@ SELECT ok(
 CREATE TEMP TABLE reused_checkout AS
 SELECT public.create_checkout_order(
     '00000000-0000-4000-8000-000000000001',
-    28,
+    2,
     'test-reservation-reused',
     495,
     'TEST-CANCELLED'
@@ -342,7 +342,7 @@ SELECT is(
             FROM reused_checkout
         )
     ),
-    28,
+    2,
     'All remaining stock should be available after cancellation'
 );
 
@@ -478,7 +478,7 @@ SELECT ok(
         SELECT stock
         FROM public.products
         WHERE id = '00000000-0000-4000-8000-000000000001'
-    ) = 28
+    ) = 2
     AND (
         SELECT status = 'pending_refund'
             AND paid_at IS NOT NULL
@@ -486,7 +486,7 @@ SELECT ok(
         WHERE access_token_hash = 'test-reservation-cancelled'
     )
     AND (
-        SELECT status = 'active' AND quantity = 28
+        SELECT status = 'active' AND quantity = 2
         FROM public.stock_reservations
         WHERE order_id = (
             SELECT (result->>'order_id')::uuid

@@ -4,7 +4,7 @@ CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
 SET LOCAL search_path TO public, extensions;
 
-SELECT plan(25);
+SELECT plan(28);
 
 -- =========================================================
 -- Fixtures
@@ -353,15 +353,74 @@ SELECT throws_ok(
 );
 
 -- =========================================================
--- Insufficient stock
+-- Maximum checkout quantity
 -- =========================================================
 
--- 24. Insufficient stock
+-- 24. Quantity above maximum
 SELECT throws_ok(
     $$
         SELECT public.create_checkout_order(
             '00000000-0000-4000-8000-000000000001',
-            30,
+            3,
+            'test-checkout-quantity-above-limit',
+            495,
+            NULL
+        )
+    $$,
+    'P0001',
+    'Invalid checkout parameters',
+    'Checkout should reject quantities above two'
+);
+
+-- 25. Negative quantity
+SELECT throws_ok(
+    $$
+        SELECT public.create_checkout_order(
+            '00000000-0000-4000-8000-000000000001',
+            -1,
+            'test-checkout-negative-quantity',
+            495,
+            NULL
+        )
+    $$,
+    'P0001',
+    'Invalid checkout parameters',
+    'Checkout should reject negative quantities'
+);
+
+-- 26. Null quantity
+SELECT throws_ok(
+    $$
+        SELECT public.create_checkout_order(
+            '00000000-0000-4000-8000-000000000001',
+            NULL,
+            'test-checkout-null-quantity',
+            495,
+            NULL
+        )
+    $$,
+    'P0001',
+    'Invalid checkout parameters',
+    'Checkout should reject null quantities'
+);
+
+-- =========================================================
+-- Insufficient stock
+-- =========================================================
+
+-- One unit is already reserved.
+-- Reducing physical stock to two leaves one available unit.
+
+UPDATE public.products
+SET stock = 2
+WHERE id = '00000000-0000-4000-8000-000000000001';
+
+-- 27. Insufficient stock
+SELECT throws_ok(
+    $$
+        SELECT public.create_checkout_order(
+            '00000000-0000-4000-8000-000000000001',
+            2,
             'test-checkout-insufficient-stock',
             495,
             NULL
@@ -372,7 +431,7 @@ SELECT throws_ok(
     'Checkout should reject quantities above available stock'
 );
 
--- 25. Transaction atomicity
+-- 28. Transaction atomicity
 SELECT ok(
     NOT EXISTS (
         SELECT 1
@@ -382,6 +441,9 @@ SELECT ok(
             'test-checkout-invalid-shipping',
             'test-checkout-nonexistent-product',
             'test-checkout-inactive-product',
+            'test-checkout-quantity-above-limit',
+            'test-checkout-negative-quantity',
+            'test-checkout-null-quantity',
             'test-checkout-insufficient-stock'
         )
     )

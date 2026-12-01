@@ -73,6 +73,15 @@ export function ProductImageCarousel({
 					</>
 				)}
 			</div>
+			{multipleImages && (
+				<p
+					className="sr-only"
+					aria-live="polite"
+					aria-atomic="true"
+				>
+					Imagen {index + 1} de {images.length}
+				</p>
+			)}
 		</div>
 	);
 }

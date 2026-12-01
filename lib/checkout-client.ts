@@ -21,10 +21,16 @@ export function checkoutCartError(
 	return null;
 }
 
-export function clearLegacyCheckoutAttempt(...storages: Storage[]): void {
-	for (const storage of storages) {
+/**
+ * Each storage is acquired and cleared on its own: reading `localStorage` can
+ * itself throw when the browser blocks storage.
+ */
+export function clearLegacyCheckoutAttempt(
+	...getStorages: Array<() => Storage>
+): void {
+	for (const getStorage of getStorages) {
 		try {
-			storage.removeItem(LEGACY_ATTEMPT_STORAGE_KEY);
+			getStorage().removeItem(LEGACY_ATTEMPT_STORAGE_KEY);
 		} catch {
 			// Storage can be unavailable (for example, blocked by the browser).
 		}

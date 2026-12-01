@@ -12,9 +12,13 @@ const FOCUSABLE = "a[href], button:not([disabled])";
 
 export function MobileMenu({ links }: { links: NavLink[] }) {
 	const pathname = usePathname();
+	const [open, setOpen] = useState(false);
 	// The menu closes by itself when the route changes.
-	const [openedOn, setOpenedOn] = useState<string | null>(null);
-	const open = openedOn === pathname;
+	const [lastPathname, setLastPathname] = useState(pathname);
+	if (pathname !== lastPathname) {
+		setLastPathname(pathname);
+		setOpen(false);
+	}
 	const reduceMotion = useReducedMotion();
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const dialogRef = useRef<HTMLDivElement>(null);
@@ -24,7 +28,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
 	useEffect(() => {
 		const desktop = window.matchMedia("(min-width: 48rem)");
 		function onChange(event: MediaQueryListEvent) {
-			if (event.matches) setOpenedOn(null);
+			if (event.matches) setOpen(false);
 		}
 		desktop.addEventListener("change", onChange);
 		return () => desktop.removeEventListener("change", onChange);
@@ -39,7 +43,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
 
 		function onKeyDown(event: KeyboardEvent) {
 			if (event.key === "Escape") {
-				setOpenedOn(null);
+				setOpen(false);
 				return;
 			}
 			if (event.key !== "Tab" || !dialogRef.current) return;
@@ -71,7 +75,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
 				ref={triggerRef}
 				type="button"
 				className="size-touch-target grid cursor-pointer place-items-center md:hidden"
-				onClick={() => setOpenedOn(pathname)}
+				onClick={() => setOpen(true)}
 				aria-label="Abrir menú"
 				aria-expanded={open}
 				aria-haspopup="dialog"
@@ -100,6 +104,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
 								href="/"
 								aria-label="MAAYAN - Ir al inicio"
 								className="type-wordmark tracking-[0.25em]"
+								onClick={() => setOpen(false)}
 							>
 								MAAYAN
 							</Link>
@@ -107,7 +112,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
 								ref={closeRef}
 								type="button"
 								className="size-touch-target grid cursor-pointer place-items-center"
-								onClick={() => setOpenedOn(null)}
+								onClick={() => setOpen(false)}
 								aria-label="Cerrar menú"
 							>
 								<XIcon
@@ -138,7 +143,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
 											pathname.startsWith(link.href) ? "page" : undefined
 										}
 										className="type-h2 md:text-5xl"
-										onClick={() => setOpenedOn(null)}
+										onClick={() => setOpen(false)}
 									>
 										{link.label}
 									</Link>

@@ -103,7 +103,10 @@ export function CheckoutForm() {
 			: undefined;
 
 	useEffect(() => {
-		clearLegacyCheckoutAttempt(localStorage, sessionStorage);
+		clearLegacyCheckoutAttempt(
+			() => localStorage,
+			() => sessionStorage
+		);
 	}, []);
 
 	useEffect(() => {

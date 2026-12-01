@@ -47,7 +47,7 @@ export function StorefrontProduct({ product }: { product: Product | null }) {
 					productName={product?.name ?? "Origen"}
 				/>
 				<div>
-					<p className="type-overline text-accent">Primera edición</p>
+					<p className="type-overline text-muted-foreground">Primera edición</p>
 					<h1 className="type-display mt-4 uppercase">
 						{product?.name ?? "Origen"}
 					</h1>
@@ -95,7 +95,7 @@ export function StorefrontProduct({ product }: { product: Product | null }) {
 				>
 					<div className="grid gap-12 pt-16 md:grid-cols-2 md:gap-16">
 						<div>
-							<p className="type-overline text-accent">
+							<p className="type-overline text-muted-foreground">
 								Los detalles de {product.name.toUpperCase()}
 							</p>
 							<h2

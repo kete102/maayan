@@ -129,17 +129,40 @@ describe("stale attempts", () => {
 });
 
 describe("legacy attempt cleanup", () => {
-	it("removes the old attempt from every storage and survives a blocked one", () => {
+	it("removes the old attempt from every storage", () => {
 		const removed: string[] = [];
-		const ok = {
+		const storage = {
 			removeItem: (key: string) => removed.push(key),
 		} as unknown as Storage;
-		const blocked = {
+		clearLegacyCheckoutAttempt(
+			() => storage,
+			() => storage
+		);
+		expect(removed).toEqual([
+			"maayan_checkout_attempt_v1",
+			"maayan_checkout_attempt_v1",
+		]);
+	});
+
+	it("survives storages that throw when acquired or used, and still clears the others", () => {
+		const removed: string[] = [];
+		const working = {
+			removeItem: (key: string) => removed.push(key),
+		} as unknown as Storage;
+		const failing = {
 			removeItem: () => {
 				throw new Error("blocked");
 			},
 		} as unknown as Storage;
-		expect(() => clearLegacyCheckoutAttempt(blocked, ok)).not.toThrow();
+		expect(() =>
+			clearLegacyCheckoutAttempt(
+				() => {
+					throw new DOMException("denied", "SecurityError");
+				},
+				() => failing,
+				() => working
+			)
+		).not.toThrow();
 		expect(removed).toEqual(["maayan_checkout_attempt_v1"]);
 	});
 });

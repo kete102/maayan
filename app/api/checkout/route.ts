@@ -5,6 +5,7 @@ import { checkoutRequestSchema } from "@/schemas/checkout";
 import { startCheckout } from "@/services/checkout";
 import { CheckoutError } from "@/errors/checkout";
 import { checkoutErrorResponse } from "@/lib/checkout-error-response";
+import { isStorefrontOpen } from "@/lib/storefront";
 
 export const runtime = "nodejs";
 
@@ -34,10 +35,7 @@ export async function POST(request: Request) {
 
 	// Production and preview must explicitly opt in to starting new orders.
 	// This deliberately does not affect Stripe webhooks or order recovery.
-	if (
-		process.env.NODE_ENV === "production" &&
-		process.env.CHECKOUT_ENABLED !== "true"
-	) {
+	if (!isStorefrontOpen()) {
 		return NextResponse.json(
 			{
 				code: "CHECKOUT_DISABLED",

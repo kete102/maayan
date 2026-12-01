@@ -10,9 +10,28 @@ import { getCheckoutBrowserSecret } from "@/lib/checkout-cookie";
 import { startCheckout } from "@/services/checkout";
 import { CheckoutError } from "@/errors/checkout";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+	vi.unstubAllEnvs();
+	vi.useRealTimers();
+});
 
 describe("checkout sales switch", () => {
+	it("does not permit sales before the launch time even if enabled", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-12-01T07:59:59Z"));
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("APP_URL", "https://maayan.shop");
+		vi.stubEnv("CHECKOUT_ENABLED", "true");
+		const response = await POST(
+			new Request("https://maayan.shop/api/checkout", {
+				method: "POST",
+				headers: { origin: "https://maayan.shop" },
+			})
+		);
+		expect(response.status).toBe(503);
+		expect((await response.json()).code).toBe("CHECKOUT_DISABLED");
+		expect(startCheckout).not.toHaveBeenCalled();
+	});
 	it.each([undefined, "false", "TRUE", "1"])(
 		"rejects new orders in production when CHECKOUT_ENABLED is %s",
 		async (value) => {

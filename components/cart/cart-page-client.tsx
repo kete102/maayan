@@ -7,6 +7,7 @@ import { useCart } from "@/components/cart/cart-provider";
 import { formatPrice } from "@/lib/money";
 import { CHECKOUT_CONFIG } from "@/consts/checkout";
 import { checkoutCartError } from "@/lib/checkout-client";
+import { getProductImage } from "@/lib/product-image";
 
 export function CartPageClient() {
 	const { items, updateQuantity, removeItem, subtotal, hydrated } = useCart();
@@ -31,7 +32,7 @@ export function CartPageClient() {
 					camino, descansará aquí.
 				</p>
 				<Link
-					href="/"
+					href="/products/origen"
 					className="type-button bg-primary text-primary-foreground rounded-pill px-8 py-4 transition-opacity hover:opacity-90"
 				>
 					Explorar Biblias
@@ -51,12 +52,12 @@ export function CartPageClient() {
 							className="flex gap-5 py-6"
 						>
 							<Link
-								href="/#biblia"
+								href={`/products/${encodeURIComponent(item.product.slug || "origen")}`}
 								className="border-border bg-parchment rounded-control relative h-32 w-24 shrink-0 overflow-hidden border"
 							>
 								<Image
-									src={item.product.image_paths[0] || "/placeholder.svg"}
-									alt={item.product.name}
+									src={getProductImage(item.product) ?? "/placeholder.svg"}
+									alt={getProductImage(item.product) ? item.product.name : ""}
 									fill
 									className="object-contain p-1.5"
 									sizes="96px"
@@ -66,7 +67,7 @@ export function CartPageClient() {
 								<div className="flex items-start justify-between gap-3">
 									<div>
 										<Link
-											href="/#biblia"
+											href={`/products/${encodeURIComponent(item.product.slug || "origen")}`}
 											className="type-h3 hover:text-muted-foreground"
 										>
 											{item.product.name}

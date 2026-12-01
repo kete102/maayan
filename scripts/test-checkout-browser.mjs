@@ -456,6 +456,56 @@ async function testMobileCheckout() {
 	});
 }
 
+async function testLocalStorefront() {
+	if (!existingOrigin)
+		throw new Error(
+			"Storefront checks require an explicitly selected local development server"
+		);
+	const context = await cdp.call("Target.createBrowserContext");
+	const page = await newPage(context.browserContextId);
+	await cdp.call("Page.navigate", { url: `${origin}/products/origen` }, page);
+	await waitFor(
+		page,
+		'document.querySelector("#origen") && Array.from(document.querySelectorAll("button")).some((button) => button.textContent.includes("Añadir al carrito") && !button.disabled)'
+	);
+	const provisionalDisplayed = await cdp.evaluate(
+		page,
+		`Array.from(document.images).some((image) => { try { return new URL(image.currentSrc || image.src).pathname === "/images/bible-navy-leather.png"; } catch { return false; } })`
+	);
+	assert.equal(
+		provisionalDisplayed,
+		false,
+		"The known provisional product photo must not be presented as the real edition"
+	);
+	await cdp.evaluate(
+		page,
+		'Array.from(document.querySelectorAll("button")).find((button) => button.textContent.includes("Añadir al carrito")).click()'
+	);
+	await waitFor(
+		page,
+		'document.querySelector(\'[role="dialog"][aria-label="Carrito de compras"]\')'
+	);
+	const cart = await cdp.evaluate(
+		page,
+		'JSON.parse(localStorage.getItem("maayan_cart_v2"))'
+	);
+	assert.equal(cart.length, 1);
+	assert.equal(cart[0].product.slug, "origen");
+	assert.equal(cart[0].quantity, 1);
+	await cdp.call("Page.navigate", { url: `${origin}/waitlist` }, page);
+	await waitFor(
+		page,
+		'document.body && document.body.innerText.includes("La lista de espera ha cerrado")'
+	);
+	assert.equal(
+		await cdp.evaluate(page, 'document.querySelector("form")'),
+		null
+	);
+	await cdp.call("Target.disposeBrowserContext", {
+		browserContextId: context.browserContextId,
+	});
+}
+
 try {
 	if (!existingOrigin) {
 		server = spawn(
@@ -599,8 +649,10 @@ try {
 		'document.body && document.body.innerText.includes("Continuar el pago en Stripe")'
 	);
 	await testMobileCheckout();
+	if (process.env.CHECKOUT_BROWSER_TEST_STOREFRONT === "1")
+		await testLocalStorefront();
 	console.log(
-		"PASS: Two tabs reuse one attempt; recovery requires confirmation; mobile layouts, labels, keyboard focus, button contrast, touch targets and shipping and discount errors were checked. APIs were mocked."
+		`PASS: Two tabs reuse one attempt; recovery requires confirmation; mobile layouts, labels, keyboard focus, button contrast, touch targets and shipping and discount errors were checked. Browser checkout APIs were mocked.${process.env.CHECKOUT_BROWSER_TEST_STOREFRONT === "1" ? " Storefront data came from local Supabase." : ""}`
 	);
 } finally {
 	cdp?.socket.close();

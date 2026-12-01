@@ -4,6 +4,11 @@ import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteShell } from "@/components/site-shell";
 import { SiteAnalytics } from "@/components/site-analytics";
+import { CartProvider } from "@/components/cart/cart-provider";
+import { CartDrawer } from "@/components/cart/cart-drawer";
+import { StandaloneHeader } from "@/components/standalone-header";
+import { isStorefrontOpen } from "@/lib/storefront";
+import { connection } from "next/server";
 
 const cormorant = Cormorant_Garamond({
 	variable: "--font-cormorant",
@@ -28,28 +33,34 @@ export const metadata: Metadata = {
 	openGraph: {
 		title: "MAAYAN",
 		description:
-			"La belleza despierta algo en nosotros. Muy pronto, el 1 de diciembre.",
+			"La belleza despierta algo en nosotros. Creemos que lo que vemos puede ser el comienzo de algo mucho más grande.",
 		images: ["/hero-poster.jpg"],
 		locale: "es_ES",
 		type: "website",
 	},
 };
 
-export default function RootLayout({
+export default async function RootLayout({
 	children,
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
+	await connection();
+	const storefrontOpen = isStorefrontOpen();
 	return (
 		<html
 			lang="es"
 			className={`${cormorant.variable} ${dmSans.variable} bg-background`}
 		>
 			<body className="font-sans antialiased">
-				<SiteShell>
-					{children}
-					<SiteFooter />
-				</SiteShell>
+				<CartProvider>
+					<SiteShell>
+						<StandaloneHeader />
+						{children}
+						<SiteFooter />
+					</SiteShell>
+					<CartDrawer storefrontOpen={storefrontOpen} />
+				</CartProvider>
 				{process.env.NODE_ENV === "production" && <SiteAnalytics />}
 			</body>
 		</html>

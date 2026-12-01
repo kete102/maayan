@@ -22,13 +22,13 @@ Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency test
 ## Architecture
 
 - Single-package Next.js app under `/app` (Spanish-language e-commerce for premium Bibles)
-- Products live in the Supabase `products` table, read with the publishable key via `lib/db/public.ts` + `lib/products.ts` (server-only); prices are EUR cents, formatted with `lib/money.ts`
-- Cart is client-side: `CartProvider` (context) wraps the store layout and the checkout page, persists to localStorage key `maayan_cart_v2`, and holds the DB `Product` shape; `useCart()` throws if used outside it
+- Products live in the Supabase `products` table; the storefront reads `origen` through `lib/storefront-product.ts` and a public RPC using the publishable key. The RPC subtracts active reservations from available stock; checkout remains authoritative. Prices are EUR cents, formatted with `lib/money.ts`.
+- Cart is client-side: `CartProvider` (context) wraps the root layout, persists to localStorage key `maayan_cart_v2`, and holds the DB `Product` shape; `useCart()` throws if used outside it
 - Checkout services, transactional webhook processing, manual reconciliation, an order email outbox, and a guest checkout frontend are in progress. Recovery uses a browser cookie, shared attempt storage and Web Locks; cross-device email recovery is implemented but disabled and unverified with real providers. Stripe and Resend end-to-end flows and automated worker scheduling are not verified. Do not enable real payments or recovery emails until launch checks pass and the business owner approves.
-- In production and preview, `CHECKOUT_ENABLED=true` is required to create new checkout orders. Webhooks are deliberately not gated by this setting; changing a Vercel environment variable may require a deployment.
-- Server components by default; `'use client'` only on interactive components: `site-header`, `cart/cart-provider`, `cart/cart-drawer`, `cart/cart-page-client`, `cart/add-to-cart-button`, `home/product-showcase`, `motion/reveal`
+- In production and preview, `CHECKOUT_ENABLED=true` and the launch time are required to open the sales landing or create checkout orders. Opening sales closes new waitlist registrations, but never gates webhooks or existing notification workers. Changing a Vercel environment variable may require a deployment.
+- Server components by default; `'use client'` only on interactive components such as `standalone-header`, `cart/cart-provider`, `cart/cart-drawer`, `cart/cart-page-client`, `cart/add-to-cart-button`, and `motion/reveal`
 - Path alias `@/*` → project root
-- Vercel Analytics via `@vercel/analytics/next` (production only)
+- Vercel Analytics via `@vercel/analytics/next` (production only); `components/site-analytics.tsx` strips query strings and fragments from event URLs and drops recovery-page events. Legal approval for analytics without a consent banner remains pending.
 
 ## Supabase
 
@@ -55,4 +55,5 @@ Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency test
 - The webhook and reconciliation use transactional processing, but real Stripe test events, automated worker scheduling, and the full checkout remain unverified. Do not treat the shop as launch-ready.
 - Some database tests assume a clean database; never reset or delete preexisting data just to make tests pass.
 - Recovery emails use one-time bearer links; the sender domain must not use click tracking. The bounded recovery cleanup worker is not scheduled; approve retention and scheduling before launch. Never log email bodies, tokens, links or recipient addresses.
+- `/images/bible-navy-leather.png` is a known provisional product image and is intentionally suppressed; obtain a real approved image and confirm production product details before sales.
 - Cart drawer scroll lock uses `document.body.style.overflow` directly

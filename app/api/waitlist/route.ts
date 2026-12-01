@@ -4,6 +4,7 @@ import { getSupabase } from "@/lib/supabase/server";
 import { waitlistSchema } from "@/lib/validations/waitlist";
 import { checkRateLimit } from "@/lib/check-rate-limit";
 import { processWaitlistEmail } from "@/lib/email/process-waitlist-email";
+import { isStorefrontOpen } from "@/lib/storefront";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,12 @@ function isRegistrationResult(value: unknown): value is RegistrationResult {
 
 export async function POST(request: Request) {
 	try {
+		if (isStorefrontOpen()) {
+			return NextResponse.json(
+				{ success: false, error: "La lista de espera ha cerrado." },
+				{ status: 410, headers: { "Cache-Control": "no-store" } }
+			);
+		}
 		// 1. Rate limiting
 		const rateLimitResponse = await checkRateLimit(request, "waitlist");
 

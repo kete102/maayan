@@ -14,7 +14,7 @@ export function AddToCartButton({
 	product: Product;
 	children: ReactNode;
 }) {
-	const { addItem } = useCart();
+	const { addItem, hydrated } = useCart();
 	const unavailable = product.stock < 1;
 
 	return (
@@ -22,7 +22,7 @@ export function AddToCartButton({
 			<Button
 				variant="solid"
 				size="hero"
-				disabled={unavailable}
+				disabled={!hydrated || unavailable}
 				onClick={() => addItem(product)}
 			>
 				{unavailable ? "Agotado" : children}

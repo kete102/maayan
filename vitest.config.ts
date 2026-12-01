@@ -12,7 +12,7 @@ export default defineConfig({
 	},
 	test: {
 		environment: "node",
-		include: ["**/*.test.ts"],
+		include: ["**/*.test.{ts,tsx}"],
 		clearMocks: true,
 		restoreMocks: true,
 		coverage: {

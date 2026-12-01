@@ -628,6 +628,25 @@ export type Database = {
 					total_cents: number;
 				}[];
 			};
+			get_storefront_product: {
+				Args: { p_slug: string };
+				Returns: {
+					active: boolean;
+					contents: string[];
+					created_at: string;
+					description: string;
+					features: string[];
+					id: string;
+					image_paths: string[];
+					name: string;
+					price_cents: number;
+					short_description: string;
+					slug: string;
+					specs: Json;
+					stock: number;
+					updated_at: string;
+				}[];
+			};
 			prepare_order_notification: {
 				Args: { p_id: string; p_payload: Json; p_token: string };
 				Returns: Json;

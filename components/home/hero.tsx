@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowRight, MailIcon } from "lucide-react";
 import { motion } from "motion/react";
 
-export function Hero() {
+export function Hero({ storefrontOpen = false }: { storefrontOpen?: boolean }) {
 	return (
 		<section className="relative isolate flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden">
 			<HeroVideo />
@@ -32,7 +32,11 @@ export function Hero() {
 					&ldquo;La belleza despierta algo en nosotros. Creemos que lo que vemos
 					puede ser el comienzo de algo mucho más grande.&rdquo;
 				</p>
-				<Countdown className="mt-14" />
+				{storefrontOpen ? (
+					<p className="type-overline text-foreground mt-14">Edición Origen</p>
+				) : (
+					<Countdown className="mt-14" />
+				)}
 
 				<div className="mt-16 flex flex-row items-center">
 					<motion.div
@@ -45,16 +49,22 @@ export function Hero() {
 						}}
 					>
 						<Link
-							href="/waitlist"
-							transitionTypes={["nav-forward"]}
+							href={storefrontOpen ? "/products/origen" : "/waitlist"}
+							transitionTypes={storefrontOpen ? undefined : ["nav-forward"]}
 							className="type-button border-ink group hover:bg-ink relative inline-flex items-center gap-3 overflow-hidden rounded-full border px-8 py-3 backdrop-blur-sm transition-colors duration-350 ease-in-out hover:text-white"
 						>
-							<MailIcon
-								strokeWidth={1.25}
-								className="size-4"
-							/>
+							{!storefrontOpen && (
+								<MailIcon
+									strokeWidth={1.25}
+									className="size-4"
+								/>
+							)}
 
-							<span>Únete a la lista de espera</span>
+							<span>
+								{storefrontOpen
+									? "Descubrir Origen"
+									: "Únete a la lista de espera"}
+							</span>
 
 							<ArrowRight
 								strokeWidth={1.5}

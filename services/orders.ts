@@ -75,6 +75,10 @@ export async function createCheckoutOrder({
 			...(request.discountCode !== undefined && {
 				p_discount_code: request.discountCode,
 			}),
+
+			...(request.dedication !== undefined && {
+				p_dedication: request.dedication,
+			}),
 		}
 	);
 

@@ -10,13 +10,14 @@ export function hashCheckoutRequest(input: CheckoutRequest): string {
 		throw new Error("Missing CHECKOUT_REQUEST_HASH_SECRET");
 	}
 	const payload = {
-		version: 2,
+		version: 3,
 
 		productId: input.productId.toLowerCase(),
 		quantity: input.quantity,
 		country: input.country,
 		postalCode: input.postalCode.trim(),
 		discountCode: input.discountCode?.trim() || null,
+		dedication: input.dedication ?? null,
 
 		customer: {
 			firstName: input.customer.firstName,

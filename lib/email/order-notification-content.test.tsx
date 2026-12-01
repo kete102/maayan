@@ -57,6 +57,35 @@ describe("order notification content", () => {
 		expect(payload.subject).toContain(order.orderId);
 	});
 
+	it("shows the handwritten dedication to the team and the customer with HTML escaping", async () => {
+		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
+		vi.stubEnv("ORDER_NOTIFICATION_EMAIL", "orders@example.com");
+		const withDedication = {
+			...order,
+			dedication: "Para Ana, con cariño <b>",
+		};
+		const internal = await buildOrderNotificationPayload(
+			"internal_notification",
+			withDedication
+		);
+		expect(internal.html).toContain("Dedicatoria manuscrita");
+		expect(internal.html).toContain("Para Ana, con cariño &lt;b&gt;");
+		const customer = await buildOrderNotificationPayload(
+			"customer_confirmation",
+			withDedication
+		);
+		expect(customer.html).toContain("Tu dedicatoria manuscrita");
+	});
+
+	it("omits the dedication section for orders without one", async () => {
+		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
+		const payload = await buildOrderNotificationPayload(
+			"customer_confirmation",
+			{ ...order, dedication: null }
+		);
+		expect(payload.html).not.toContain("dedicatoria");
+	});
+
 	it("renders a single item without a discount", async () => {
 		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
 		const single = {

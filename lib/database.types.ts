@@ -209,6 +209,7 @@ export type Database = {
 					created_at: string;
 					currency: string;
 					customer_email: string | null;
+					dedication: string | null;
 					discount_cents: number;
 					discount_code: string | null;
 					id: string;
@@ -243,6 +244,7 @@ export type Database = {
 					created_at?: string;
 					currency?: string;
 					customer_email?: string | null;
+					dedication?: string | null;
 					discount_cents?: number;
 					discount_code?: string | null;
 					id?: string;
@@ -276,6 +278,7 @@ export type Database = {
 					created_at?: string;
 					currency?: string;
 					customer_email?: string | null;
+					dedication?: string | null;
 					discount_cents?: number;
 					discount_code?: string | null;
 					id?: string;
@@ -573,6 +576,7 @@ export type Database = {
 							p_checkout_attempt_id: string;
 							p_checkout_request_hash: string;
 							p_customer: Json;
+							p_dedication?: string;
 							p_discount_code?: string;
 							p_product_id: string;
 							p_quantity: number;

@@ -5,9 +5,22 @@ import Link from "next/link";
 import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { formatPrice } from "@/lib/money";
+import { CHECKOUT_CONFIG } from "@/consts/checkout";
+import { checkoutCartError } from "@/lib/checkout-client";
 
 export function CartPageClient() {
-	const { items, updateQuantity, removeItem, subtotal } = useCart();
+	const { items, updateQuantity, removeItem, subtotal, hydrated } = useCart();
+	const checkoutError = checkoutCartError(items);
+
+	if (!hydrated)
+		return (
+			<p
+				className="p-8"
+				role="status"
+			>
+				Cargando carrito…
+			</p>
+		);
 
 	if (items.length === 0) {
 		return (
@@ -92,7 +105,14 @@ export function CartPageClient() {
 												updateQuantity(item.product.id, item.quantity + 1)
 											}
 											aria-label="Aumentar cantidad"
-											className="hover:bg-secondary px-2.5 py-2"
+											disabled={
+												item.quantity >=
+												Math.min(
+													item.product.stock,
+													CHECKOUT_CONFIG.maxQuantity
+												)
+											}
+											className="hover:bg-secondary px-2.5 py-2 disabled:opacity-40"
 										>
 											<Plus className="h-3.5 w-3.5" />
 										</button>
@@ -117,13 +137,21 @@ export function CartPageClient() {
 					<p className="text-foreground mt-4 text-xs">
 						El envío y los impuestos se calcularán al preparar el pago.
 					</p>
-					<button
-						type="button"
-						disabled
-						className="type-button bg-primary text-primary-foreground rounded-pill mt-8 flex w-full cursor-not-allowed items-center justify-center py-4 opacity-60"
-					>
-						Pago próximamente
-					</button>
+					{checkoutError ? (
+						<p
+							className="mt-8 text-sm"
+							role="status"
+						>
+							{checkoutError}
+						</p>
+					) : (
+						<Link
+							href="/checkout"
+							className="type-button bg-primary text-primary-foreground rounded-pill mt-8 flex w-full items-center justify-center py-4"
+						>
+							Finalizar compra
+						</Link>
+					)}
 					<Link
 						href="/"
 						className="text-foreground mt-3 flex w-full items-center justify-center py-2 font-sans text-sm underline-offset-4 hover:underline"

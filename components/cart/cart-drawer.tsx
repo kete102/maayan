@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { formatPrice } from "@/lib/money";
+import { CHECKOUT_CONFIG } from "@/consts/checkout";
+import { checkoutCartError } from "@/lib/checkout-client";
 import {
 	AnimatePresence,
 	MotionConfig,
@@ -51,6 +53,7 @@ export function CartDrawer() {
 function CartPanel() {
 	const { items, setIsOpen, updateQuantity, removeItem, subtotal, count } =
 		useCart();
+	const checkoutError = checkoutCartError(items);
 
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const isPresent = useIsPresent();
@@ -197,7 +200,14 @@ function CartPanel() {
 															updateQuantity(item.product.id, item.quantity + 1)
 														}
 														aria-label="Aumentar cantidad"
-														className="hover:bg-secondary rounded-pill grid size-10 place-items-center"
+														disabled={
+															item.quantity >=
+															Math.min(
+																item.product.stock,
+																CHECKOUT_CONFIG.maxQuantity
+															)
+														}
+														className="hover:bg-secondary rounded-pill grid size-10 place-items-center disabled:opacity-40"
 													>
 														<Plus className="h-3.5 w-3.5" />
 													</button>
@@ -229,13 +239,22 @@ function CartPanel() {
 							<p className="text-muted-foreground mt-1 text-xs">
 								Envío e impuestos calculados al finalizar la compra.
 							</p>
-							<button
-								type="button"
-								disabled
-								className="type-button bg-primary text-primary-foreground rounded-pill h-control mt-5 flex w-full cursor-not-allowed items-center justify-center opacity-60"
-							>
-								Pago próximamente
-							</button>
+							{checkoutError ? (
+								<p
+									className="mt-5 text-sm"
+									role="status"
+								>
+									{checkoutError}
+								</p>
+							) : (
+								<Link
+									href="/checkout"
+									onClick={() => setIsOpen(false)}
+									className="type-button bg-primary text-primary-foreground rounded-pill h-control mt-5 flex w-full items-center justify-center"
+								>
+									Finalizar compra
+								</Link>
+							)}
 							<Link
 								href="/cart"
 								onClick={() => setIsOpen(false)}

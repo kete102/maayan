@@ -11,7 +11,10 @@
     "db:types": "bash scripts/db-types.sh",
     "test:db": "supabase test db",
     "test:db:concurrency": "bash supabase/tests/concurrency/run.sh",
-    "test:db:all": "pnpm run test:db && pnpm run test:db:concurrency"
+    "test:db:all": "pnpm run test:db && pnpm run test:db:concurrency",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
@@ -43,6 +46,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.13.0",
     "eslint-plugin-react": "^7.37.5",
     "globals": "^17.13.0",
@@ -52,6 +56,7 @@
     "supabase": "^2.122.0",
     "tailwindcss": "^4.3.3",
     "typescript": "5.9.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.1.2"
   }
 }

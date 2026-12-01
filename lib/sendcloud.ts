@@ -1,5 +1,7 @@
 import "server-only";
 
+import { SendcloudError } from "@/errors/sendcloud";
+
 const BASE_URL = "https://panel.sendcloud.sc/api/v3";
 
 function getAuthorization(): string {
@@ -25,16 +27,32 @@ export async function sendcloudRequest(
 	headers.set("Content-Type", "application/json");
 	headers.set("Accept", "application/json");
 
-	const response = await fetch(`${BASE_URL}${path}`, {
-		...options,
-		headers,
-		cache: "no-store",
-		signal: AbortSignal.timeout(10_000),
-	});
+	let response: Response;
 
-	if (!response.ok) {
-		throw new Error(`Sendcloud request failed: ${response.status}`);
+	try {
+		response = await fetch(`${BASE_URL}${path}`, {
+			...options,
+			headers,
+			cache: "no-store",
+			signal: AbortSignal.timeout(10_000),
+		});
+	} catch (error) {
+		throw new SendcloudError("Failed to connect to Sendcloud", undefined, {
+			cause: error,
+		});
 	}
 
-	return response.json();
+	if (!response.ok) {
+		throw new SendcloudError("Sendcloud API request failed", response.status);
+	}
+
+	try {
+		return await response.json();
+	} catch (error) {
+		throw new SendcloudError(
+			"Invalid Sendcloud API response",
+			response.status,
+			{ cause: error }
+		);
+	}
 }

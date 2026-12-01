@@ -1,9 +1,9 @@
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteShell } from "@/components/site-shell";
+import { SiteAnalytics } from "@/components/site-analytics";
 
 const cormorant = Cormorant_Garamond({
 	variable: "--font-cormorant",
@@ -50,7 +50,7 @@ export default function RootLayout({
 					{children}
 					<SiteFooter />
 				</SiteShell>
-				{process.env.NODE_ENV === "production" && <Analytics />}
+				{process.env.NODE_ENV === "production" && <SiteAnalytics />}
 			</body>
 		</html>
 	);

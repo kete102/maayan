@@ -1,27 +1,58 @@
-import { stripe } from "@/lib/stripe";
-import { headers } from "next/headers";
+import { getStripe } from "@/lib/stripe";
+import { processStripeCheckoutEvent } from "@/services/stripe-webhook";
 
-export async function POST(req: Request) {
-	const body = await req.text();
-	const signature = (await headers()).get("stripe-signature")!;
+export const runtime = "nodejs";
 
-	let event;
+export async function POST(request: Request) {
+	const signature = request.headers.get("stripe-signature");
+	const secret = process.env.STRIPE_WEBHOOK_SECRET;
 
+	if (!secret) return new Response(null, { status: 503 });
+	if (!signature) return new Response(null, { status: 400 });
+
+	let stripe: ReturnType<typeof getStripe>;
 	try {
-		event = stripe.webhooks.constructEvent(
-			body,
-			signature,
-			process.env.STRIPE_WEBHOOK_SECRET!
-		);
-	} catch (err: any) {
-		return new Response(`Webhook Error: ${err.message}`, { status: 400 });
+		stripe = getStripe();
+	} catch {
+		return new Response(null, { status: 503 });
 	}
 
-	// Handle the event
-	if (event.type === "checkout.session.completed") {
-		const session = event.data.object;
-		// 2026 Practice: Trigger a background sync or email service
-		console.log(`💰 Payment confirmed for ${session.id}`);
+	const body = await request.text();
+	let event: ReturnType<typeof stripe.webhooks.constructEvent>;
+	try {
+		event = stripe.webhooks.constructEvent(body, signature, secret);
+	} catch {
+		return new Response(null, { status: 400 });
+	}
+
+	if (
+		event.type === "checkout.session.completed" ||
+		event.type === "checkout.session.expired"
+	) {
+		try {
+			const status = await processStripeCheckoutEvent(event);
+			if (status === "pending_refund") {
+				console.error("Stripe payment requires manual refund", {
+					eventId: event.id,
+				});
+			}
+			return new Response(null, { status: 200 });
+		} catch {
+			console.error("Stripe webhook processing failed", {
+				eventId: event.id,
+				type: event.type,
+			});
+			return new Response(null, { status: 503 });
+		}
+	}
+
+	// Async methods are not enabled; do not silently acknowledge them if they
+	// are accidentally turned on in Stripe.
+	if (
+		event.type === "checkout.session.async_payment_succeeded" ||
+		event.type === "checkout.session.async_payment_failed"
+	) {
+		return new Response(null, { status: 503 });
 	}
 
 	return new Response(null, { status: 200 });

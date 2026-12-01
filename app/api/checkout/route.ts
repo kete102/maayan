@@ -1,51 +1,129 @@
 import { NextResponse } from "next/server";
-import { getStripe } from "@/lib/stripe";
+import { checkRateLimit } from "@/lib/check-rate-limit";
+import { getCheckoutBrowserSecret } from "@/lib/checkout-cookie";
+import { checkoutRequestSchema } from "@/schemas/checkout";
+import { startCheckout } from "@/services/checkout";
+import { CheckoutError } from "@/errors/checkout";
+import { checkoutErrorResponse } from "@/lib/checkout-error-response";
 
 export const runtime = "nodejs";
 
-export async function POST() {
-	try {
-		const stripe = getStripe();
+export async function POST(request: Request) {
+	const appUrl = process.env.APP_URL;
 
-		const session = await stripe.checkout.sessions.create({
-			mode: "payment",
-			payment_method_types: [""],
-
-			line_items: [
-				{
-					price: process.env.STRIPE_PRICE_ID!,
-					quantity: 1,
-				},
-			],
-
-			shipping_address_collection: {
-				allowed_countries: ["ES"],
-			},
-
-			shipping_options: [
-				{
-					shipping_rate: process.env.STRIPE_SHIPPING_RATE_ID!,
-				},
-			],
-
-			success_url:
-				`${process.env.APP_URL}/checkout/success` +
-				`?session_id={CHECKOUT_SESSION_ID}`,
-
-			cancel_url: `${process.env.APP_URL}/checkout/cancel`,
-
-			expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
-		});
-
-		return NextResponse.json({
-			url: session.url,
-		});
-	} catch (error) {
-		console.error("Checkout error:", error);
-
+	if (!appUrl) {
 		return NextResponse.json(
-			{ error: "Unable to create checkout session" },
+			{
+				code: "INTERNAL_ERROR",
+				error: "No se ha podido iniciar la compra.",
+			},
 			{ status: 500 }
 		);
+	}
+
+	// 1. Validate request origin
+	if (request.headers.get("origin") !== new URL(appUrl).origin) {
+		return NextResponse.json(
+			{
+				code: "INVALID_ORIGIN",
+				error: "Petición no permitida.",
+			},
+			{ status: 403 }
+		);
+	}
+
+	// Production and preview must explicitly opt in to starting new orders.
+	// This deliberately does not affect Stripe webhooks or order recovery.
+	if (
+		process.env.NODE_ENV === "production" &&
+		process.env.CHECKOUT_ENABLED !== "true"
+	) {
+		return NextResponse.json(
+			{
+				code: "CHECKOUT_DISABLED",
+				error: "La compra no está disponible en este momento.",
+			},
+			{ status: 503, headers: { "Cache-Control": "no-store" } }
+		);
+	}
+
+	// 2. Rate limiting
+	const rateLimitResponse = await checkRateLimit(request, "checkout");
+
+	if (rateLimitResponse) {
+		return rateLimitResponse;
+	}
+
+	// 3. Parse request body
+	let body: unknown;
+
+	try {
+		body = await request.json();
+	} catch {
+		return NextResponse.json(
+			{
+				code: "INVALID_JSON",
+				error: "La petición no es válida.",
+			},
+			{ status: 400 }
+		);
+	}
+
+	// 4. Validate checkout details
+	const result = checkoutRequestSchema.safeParse(body);
+
+	if (!result.success) {
+		return NextResponse.json(
+			{
+				code: "INVALID_CHECKOUT_DETAILS",
+				error: "Los datos de compra no son válidos.",
+				issues: result.error.issues.map((issue) => ({
+					path: issue.path.join("."),
+					message: issue.message,
+					code: issue.code,
+				})),
+			},
+			{ status: 400 }
+		);
+	}
+
+	// 5. Retrieve browser credentials
+	const browserSecret = await getCheckoutBrowserSecret();
+
+	if (!browserSecret) {
+		return NextResponse.json(
+			{
+				code: "CHECKOUT_NOT_INITIALIZED",
+				error: "No se ha inicializado la compra.",
+			},
+			{ status: 409 }
+		);
+	}
+
+	// 6. Start checkout
+	try {
+		const checkout = await startCheckout({
+			request: result.data,
+			browserSecret,
+		});
+
+		return NextResponse.json(checkout, {
+			status: 200,
+			headers: {
+				"Cache-Control": "no-store",
+			},
+		});
+	} catch (error) {
+		const isUnexpectedError =
+			!(error instanceof CheckoutError) || error.status >= 500;
+
+		if (isUnexpectedError) {
+			console.error("Checkout failed", {
+				attemptId: result.data.checkoutAttemptId,
+				code: error instanceof CheckoutError ? error.code : "CHECKOUT_FAILED",
+			});
+		}
+
+		return checkoutErrorResponse(error);
 	}
 }

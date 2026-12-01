@@ -4,6 +4,8 @@ import { shippingQuoteRequestSchema } from "@/schemas/shipping";
 import { getShippingQuote } from "@/services/shipping";
 
 import { checkRateLimit } from "@/lib/check-rate-limit";
+import { CheckoutError } from "@/errors/checkout";
+import { checkoutErrorResponse } from "@/lib/checkout-error-response";
 
 export const runtime = "nodejs";
 
@@ -47,11 +49,15 @@ export async function POST(request: Request) {
 			},
 		});
 	} catch (error) {
-		console.error("[shipping/quote]", error);
+		const isUnexpectedError =
+			!(error instanceof CheckoutError) || error.status >= 500;
 
-		return NextResponse.json(
-			{ error: "Unable to calculate shipping costs" },
-			{ status: 502 }
-		);
+		if (isUnexpectedError) {
+			console.error("Shipping quote failed", {
+				code: error instanceof CheckoutError ? error.code : "CHECKOUT_FAILED",
+			});
+		}
+
+		return checkoutErrorResponse(error);
 	}
 }

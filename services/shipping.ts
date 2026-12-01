@@ -1,13 +1,15 @@
 import "server-only";
-import { calculateShippingPrice } from "@/services/shipping-pricing";
 
 import { SHIPPING_CONFIG } from "@/consts/shipping";
+import { CheckoutError } from "@/errors/checkout";
+import { SendcloudError } from "@/errors/sendcloud";
 import { sendcloudRequest } from "@/lib/sendcloud";
 import { shippingOptionsResponseSchema } from "@/schemas/sendcloud";
 import {
 	shippingQuoteRequestSchema,
 	type ShippingQuoteRequest,
 } from "@/schemas/shipping";
+import { calculateShippingPrice } from "@/services/shipping-pricing";
 
 function buildParcel() {
 	const parcel = SHIPPING_CONFIG.parcel;
@@ -53,21 +55,37 @@ export async function getShippingQuote(input: ShippingQuoteRequest) {
 		calculate_quotes: true,
 	};
 
-	const response = await sendcloudRequest("/shipping-options", {
-		method: "POST",
-		body: JSON.stringify(payload),
-	});
+	let response: unknown;
+
+	try {
+		response = await sendcloudRequest("/shipping-options", {
+			method: "POST",
+			body: JSON.stringify(payload),
+		});
+	} catch (error) {
+		if (error instanceof SendcloudError) {
+			throw new CheckoutError("SHIPPING_SERVICE_UNAVAILABLE", {
+				cause: error,
+			});
+		}
+
+		throw error;
+	}
 
 	const { data } = shippingOptionsResponseSchema.parse(response);
 
-	const option = data.find(
-		(option) =>
-			option.code === SHIPPING_CONFIG.shippingOptionCode &&
-			option.quote_error === null
+	const matchingOptions = data.filter(
+		(option) => option.code === SHIPPING_CONFIG.shippingOptionCode
 	);
 
+	if (matchingOptions.length === 0) {
+		throw new CheckoutError("SHIPPING_UNAVAILABLE");
+	}
+
+	const option = matchingOptions.find((option) => option.quote_error === null);
+
 	if (!option) {
-		throw new Error("Shipping option unavailable");
+		throw new CheckoutError("SHIPPING_SERVICE_UNAVAILABLE");
 	}
 
 	if (option.quotes.length !== request.quantity) {

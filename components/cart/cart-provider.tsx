@@ -8,6 +8,7 @@ import {
 	type ReactNode,
 } from "react";
 import type { Product } from "@/lib/products";
+import { CHECKOUT_CONFIG } from "@/consts/checkout";
 
 export type CartItem = {
 	product: Product;
@@ -24,6 +25,7 @@ type CartContextValue = {
 	setIsOpen: (open: boolean) => void;
 	count: number;
 	subtotal: number;
+	hydrated: boolean;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -110,20 +112,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
 		setItems((prev) => {
 			const existing = prev.find((i) => i.product.id === product.id);
 			if (existing) {
+				if (existing.quantity >= CHECKOUT_CONFIG.maxQuantity) return prev;
 				// Replace the stored snapshot so a stale price/stock is refreshed.
 				return prev.map((i) =>
 					i.product.id === product.id
 						? {
 								...i,
 								product,
-								quantity: clampToStock(i.quantity + quantity, product.stock),
+								quantity: clampToStock(
+									Math.min(i.quantity + quantity, CHECKOUT_CONFIG.maxQuantity),
+									product.stock
+								),
 							}
 						: i
 				);
 			}
 			return [
 				...prev,
-				{ product, quantity: clampToStock(quantity, product.stock) },
+				{
+					product,
+					quantity: clampToStock(
+						Math.min(quantity, CHECKOUT_CONFIG.maxQuantity),
+						product.stock
+					),
+				},
 			];
 		});
 		setIsOpen(true);
@@ -134,6 +146,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 	}
 
 	function updateQuantity(id: string, quantity: number) {
+		if (!Number.isInteger(quantity)) return;
 		if (quantity <= 0) {
 			removeItem(id);
 			return;
@@ -142,7 +155,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 			prev.flatMap((item) => {
 				if (item.product.id !== id) return [item];
 
-				const nextQuantity = clampToStock(quantity, item.product.stock);
+				const nextQuantity = clampToStock(
+					Math.min(quantity, CHECKOUT_CONFIG.maxQuantity),
+					item.product.stock
+				);
 				return nextQuantity > 0 ? [{ ...item, quantity: nextQuantity }] : [];
 			})
 		);
@@ -178,6 +194,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 				setIsOpen,
 				count,
 				subtotal,
+				hydrated,
 			}}
 		>
 			{children}

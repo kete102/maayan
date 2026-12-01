@@ -10,21 +10,22 @@
 
 ## Commands
 
-| Command      | Notes                                                                         |
-| ------------ | ----------------------------------------------------------------------------- |
-| `pnpm dev`   | Next.js dev server                                                            |
-| `pnpm build` | **Ignores TS errors** (`next.config.mjs: typescript.ignoreBuildErrors: true`) |
-| `pnpm start` | Production server                                                             |
-| `pnpm lint`  | ESLint                                                                        |
+| Command      | Notes                                         |
+| ------------ | --------------------------------------------- |
+| `pnpm dev`   | Next.js dev server                            |
+| `pnpm build` | Production build, including TypeScript checks |
+| `pnpm start` | Production server                             |
+| `pnpm lint`  | ESLint                                        |
 
-No JavaScript test runner or dedicated typecheck script. Prettier is installed; run `pnpm exec prettier` directly if needed.
+Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency tests, and `pnpm exec tsc --noEmit` for a standalone typecheck. Prettier is installed; run `pnpm exec prettier` directly if needed. Database tests require an isolated local database: existing fixture IDs and unrelated orders can cause failures.
 
 ## Architecture
 
 - Single-package Next.js app under `/app` (Spanish-language e-commerce for premium Bibles)
 - Products live in the Supabase `products` table, read with the publishable key via `lib/db/public.ts` + `lib/products.ts` (server-only); prices are EUR cents, formatted with `lib/money.ts`
-- Cart is client-side: `CartProvider` (context) wraps the root layout, persists to localStorage key `maayan_cart_v2`, and holds the DB `Product` shape; `useCart()` throws if used outside it
-- Checkout/payment is intentionally disabled (Stripe planned, not implemented); cart buttons show "Pago próximamente". There is no payment, order, or email code
+- Cart is client-side: `CartProvider` (context) wraps the store layout and the checkout page, persists to localStorage key `maayan_cart_v2`, and holds the DB `Product` shape; `useCart()` throws if used outside it
+- Checkout services, transactional webhook processing, manual reconciliation, an order email outbox, and a guest checkout frontend are in progress. Recovery uses a browser cookie, shared attempt storage and Web Locks; cross-device email recovery is implemented but disabled and unverified with real providers. Stripe and Resend end-to-end flows and automated worker scheduling are not verified. Do not enable real payments or recovery emails until launch checks pass and the business owner approves.
+- In production and preview, `CHECKOUT_ENABLED=true` is required to create new checkout orders. Webhooks are deliberately not gated by this setting; changing a Vercel environment variable may require a deployment.
 - Server components by default; `'use client'` only on interactive components: `site-header`, `cart/cart-provider`, `cart/cart-drawer`, `cart/cart-page-client`, `cart/add-to-cart-button`, `home/product-showcase`, `motion/reveal`
 - Path alias `@/*` → project root
 - Vercel Analytics via `@vercel/analytics/next` (production only)
@@ -50,6 +51,8 @@ No JavaScript test runner or dedicated typecheck script. Prettier is installed; 
 
 ## Gotchas
 
-- `typescript.ignoreBuildErrors: true` — build will not catch type errors; run `tsc --noEmit` manually if type-checking is needed
-- No test infrastructure exists; use lint and `pnpm exec tsc --noEmit` for available automated checks
+- Order emails are queued transactionally, but the worker is not scheduled. Resend idempotency expires after 24 hours; ambiguous attempts stop after 23 hours and require manual review. Provider acceptance is not proof of delivery.
+- The webhook and reconciliation use transactional processing, but real Stripe test events, automated worker scheduling, and the full checkout remain unverified. Do not treat the shop as launch-ready.
+- Some database tests assume a clean database; never reset or delete preexisting data just to make tests pass.
+- Recovery emails use one-time bearer links; the sender domain must not use click tracking. The bounded recovery cleanup worker is not scheduled; approve retention and scheduling before launch. Never log email bodies, tokens, links or recipient addresses.
 - Cart drawer scroll lock uses `document.body.style.overflow` directly

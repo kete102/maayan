@@ -51,6 +51,8 @@ describe("hosted Stripe checkout", () => {
 				ui_mode: "hosted_page",
 				allowed_payment_method_types: ["card"],
 				allow_promotion_codes: false,
+				customer_email: "customer@example.com",
+				payment_intent_data: { receipt_email: "customer@example.com" },
 				line_items: [
 					{ price_data: { currency: "eur", unit_amount: 3300 }, quantity: 2 },
 				],

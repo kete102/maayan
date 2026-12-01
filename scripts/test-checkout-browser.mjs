@@ -226,8 +226,7 @@ async function fillForm(session) {
 			input.dispatchEvent(new Event("input", { bubbles: true }));
 			input.dispatchEvent(new Event("change", { bubbles: true }));
 		}
-		const checkbox = document.querySelector('input[type="checkbox"]');
-		if (!checkbox.checked) checkbox.click();
+		for (const checkbox of document.querySelectorAll('form input[type="checkbox"]')) if (!checkbox.checked) checkbox.click();
 	})()`
 	);
 	await waitFor(
@@ -655,7 +654,6 @@ try {
 					STRIPE_SECRET_KEY: "",
 					RESEND_API_KEY: "",
 					SENDCLOUD_API_KEY: "",
-					CHECKOUT_ENABLED: "false",
 					CHECKOUT_RECOVERY_EMAIL_ENABLED: "false",
 				},
 				stdio: ["ignore", "pipe", "pipe"],

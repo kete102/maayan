@@ -53,6 +53,7 @@ export function CartPageClient() {
 						>
 							<Link
 								href={`/products/${encodeURIComponent(item.product.slug || "origen")}`}
+								aria-label={`Ver ${item.product.name}`}
 								className="rounded-control relative h-32 w-24 shrink-0 overflow-hidden"
 							>
 								<Image

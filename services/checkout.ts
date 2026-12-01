@@ -8,6 +8,7 @@ import {
 } from "@/services/orders";
 import { getShippingQuote } from "@/services/shipping";
 import { getOrCreateStripeCheckoutSession } from "@/services/stripe-checkout";
+import { mapStripeCheckoutError } from "@/errors/stripe-checkout";
 
 type StartCheckoutInput = {
 	request: CheckoutRequest;
@@ -41,7 +42,12 @@ export async function startCheckout({
 	});
 
 	// 3. Create or recover the Stripe session
-	const session = await getOrCreateStripeCheckoutSession(order);
+	let session: Awaited<ReturnType<typeof getOrCreateStripeCheckoutSession>>;
+	try {
+		session = await getOrCreateStripeCheckoutSession(order);
+	} catch (error) {
+		throw mapStripeCheckoutError(error);
+	}
 
 	// 4. Persist the Stripe session
 	await attachCheckoutSession({

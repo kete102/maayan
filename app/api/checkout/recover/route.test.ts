@@ -18,7 +18,10 @@ function request(body: string, origin = "https://maayan.shop") {
 		body,
 	});
 }
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+	vi.unstubAllEnvs();
+	vi.useRealTimers();
+});
 
 describe("checkout recovery endpoint", () => {
 	it("rejects a foreign origin and malformed input", async () => {
@@ -70,9 +73,10 @@ describe("checkout recovery endpoint", () => {
 		expect(recoverCheckoutAttempt).toHaveBeenCalledWith(id, "a".repeat(64));
 	});
 
-	it("allows recovery when new sales are disabled", async () => {
+	it("allows recovery before the storefront opens", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-12-01T07:59:59Z"));
 		vi.stubEnv("NODE_ENV", "production");
-		vi.stubEnv("CHECKOUT_ENABLED", "false");
 		vi.stubEnv("APP_URL", "https://maayan.shop");
 		vi.mocked(getCheckoutBrowserSecret).mockResolvedValue("a".repeat(64));
 		vi.mocked(recoverCheckoutAttempt).mockResolvedValue({ state: "paid" });

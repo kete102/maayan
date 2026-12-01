@@ -11,7 +11,7 @@ SESSION_ID="local_fixture_$RUN_ID"
 ORDER_ID=""
 FIRST_PID=""
 SECOND_PID=""
-TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp/opencode}/webhook-concurrency.XXXXXXXX")"
+TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/webhook-concurrency.XXXXXXXX")"
 
 db() { psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atq "$@"; }
 cleanup() {

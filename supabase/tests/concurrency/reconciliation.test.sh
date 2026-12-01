@@ -10,7 +10,7 @@ ORDER_A=""
 ORDER_B=""
 FIRST_PID=""
 SECOND_PID=""
-TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp/opencode}/reconciliation-concurrency.XXXXXXXX")"
+TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/reconciliation-concurrency.XXXXXXXX")"
 db() { psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atq "$@"; }
 
 cleanup() {

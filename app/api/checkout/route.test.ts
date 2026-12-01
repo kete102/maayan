@@ -15,13 +15,12 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-describe("checkout sales switch", () => {
-	it("does not permit sales before the launch time even if enabled", async () => {
+describe("checkout launch gate", () => {
+	it("does not permit sales before the launch time", async () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date("2026-12-01T07:59:59Z"));
 		vi.stubEnv("NODE_ENV", "production");
 		vi.stubEnv("APP_URL", "https://maayan.shop");
-		vi.stubEnv("CHECKOUT_ENABLED", "true");
 		const response = await POST(
 			new Request("https://maayan.shop/api/checkout", {
 				method: "POST",
@@ -32,9 +31,11 @@ describe("checkout sales switch", () => {
 		expect((await response.json()).code).toBe("CHECKOUT_DISABLED");
 		expect(startCheckout).not.toHaveBeenCalled();
 	});
-	it.each([undefined, "false", "TRUE", "1"])(
-		"rejects new orders in production when CHECKOUT_ENABLED is %s",
+	it.each([undefined, "false", "true"])(
+		"reaches request validation after launch when CHECKOUT_ENABLED is %s",
 		async (value) => {
+			vi.useFakeTimers();
+			vi.setSystemTime(new Date("2026-12-01T08:00:00Z"));
 			vi.stubEnv("NODE_ENV", "production");
 			vi.stubEnv("APP_URL", "https://maayan.shop");
 			vi.stubEnv("CHECKOUT_ENABLED", value);
@@ -46,38 +47,18 @@ describe("checkout sales switch", () => {
 				})
 			);
 
-			expect(response.status).toBe(503);
-			expect(await response.json()).toEqual({
-				code: "CHECKOUT_DISABLED",
-				error: "La compra no está disponible en este momento.",
-			});
-			expect(response.headers.get("Cache-Control")).toBe("no-store");
-			expect(checkRateLimit).not.toHaveBeenCalled();
+			expect(response.status).toBe(400);
+			expect((await response.json()).code).toBe("INVALID_JSON");
+			expect(checkRateLimit).toHaveBeenCalledOnce();
 			expect(startCheckout).not.toHaveBeenCalled();
 		}
 	);
-
-	it("allows explicitly enabled production requests to reach validation", async () => {
-		vi.stubEnv("NODE_ENV", "production");
-		vi.stubEnv("APP_URL", "https://maayan.shop");
-		vi.stubEnv("CHECKOUT_ENABLED", "true");
-
-		const response = await POST(
-			new Request("https://maayan.shop/api/checkout", {
-				method: "POST",
-				headers: { origin: "https://maayan.shop" },
-			})
-		);
-
-		expect(response.status).toBe(400);
-		expect((await response.json()).code).toBe("INVALID_JSON");
-		expect(checkRateLimit).toHaveBeenCalledOnce();
-	});
 });
 
 describe("checkout request validation", () => {
 	const valid = {
 		checkoutAttemptId: "00000000-0000-4000-8000-000000000001",
+		adultConfirmed: true,
 		productId: "00000000-0000-4000-8000-000000000002",
 		quantity: 1,
 		country: "ES",
@@ -105,6 +86,16 @@ describe("checkout request validation", () => {
 
 	it.each([
 		["invalid JSON", "{", "INVALID_JSON"],
+		[
+			"missing age confirmation",
+			JSON.stringify({ ...valid, adultConfirmed: undefined }),
+			"INVALID_CHECKOUT_DETAILS",
+		],
+		[
+			"rejected age confirmation",
+			JSON.stringify({ ...valid, adultConfirmed: false }),
+			"INVALID_CHECKOUT_DETAILS",
+		],
 		[
 			"missing customer",
 			JSON.stringify({ ...valid, customer: undefined }),

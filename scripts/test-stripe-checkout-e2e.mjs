@@ -546,7 +546,6 @@ try {
 				STRIPE_WEBHOOK_SECRET: webhookSecret,
 				MAAYAN_CHECKOUT_E2E: "1",
 				NODE_OPTIONS: `--import=${preload}`,
-				CHECKOUT_ENABLED: "true",
 				CHECKOUT_RECOVERY_EMAIL_ENABLED: "false",
 				RESEND_API_KEY: "",
 				SENDCLOUD_API_KEY: "fixture",
@@ -645,7 +644,7 @@ try {
 			element.dispatchEvent(new Event("input", { bubbles: true }));
 			element.dispatchEvent(new Event("change", { bubbles: true }));
 		}
-		const checkbox = document.querySelector('input[type="checkbox"]'); if (!checkbox.checked) checkbox.click();
+		for (const checkbox of document.querySelectorAll('form input[type="checkbox"]')) if (!checkbox.checked) checkbox.click();
 	})()`
 	);
 	await waitFor(

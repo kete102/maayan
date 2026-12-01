@@ -36,6 +36,41 @@ function clampToStock(quantity: number, stock: number) {
 	return Math.min(quantity, stock);
 }
 
+export function addCartItem(
+	items: CartItem[],
+	product: Product,
+	quantity: number
+): CartItem[] {
+	if (!Number.isInteger(quantity) || quantity <= 0 || product.stock < 1)
+		return items;
+
+	const existing = items.find((item) => item.product.id === product.id);
+	if (existing) {
+		return items.map((item) =>
+			item.product.id === product.id
+				? {
+						...item,
+						product,
+						quantity: clampToStock(
+							Math.min(item.quantity + quantity, CHECKOUT_CONFIG.maxQuantity),
+							product.stock
+						),
+					}
+				: item
+		);
+	}
+	return [
+		...items,
+		{
+			product,
+			quantity: clampToStock(
+				Math.min(quantity, CHECKOUT_CONFIG.maxQuantity),
+				product.stock
+			),
+		},
+	];
+}
+
 function isCartItem(value: unknown): value is CartItem {
 	if (typeof value !== "object" || value === null) return false;
 
@@ -109,35 +144,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 		if (!Number.isInteger(quantity) || quantity <= 0) return;
 		if (product.stock < 1) return;
 
-		setItems((prev) => {
-			const existing = prev.find((i) => i.product.id === product.id);
-			if (existing) {
-				if (existing.quantity >= CHECKOUT_CONFIG.maxQuantity) return prev;
-				// Replace the stored snapshot so a stale price/stock is refreshed.
-				return prev.map((i) =>
-					i.product.id === product.id
-						? {
-								...i,
-								product,
-								quantity: clampToStock(
-									Math.min(i.quantity + quantity, CHECKOUT_CONFIG.maxQuantity),
-									product.stock
-								),
-							}
-						: i
-				);
-			}
-			return [
-				...prev,
-				{
-					product,
-					quantity: clampToStock(
-						Math.min(quantity, CHECKOUT_CONFIG.maxQuantity),
-						product.stock
-					),
-				},
-			];
-		});
+		setItems((prev) => addCartItem(prev, product, quantity));
 		setIsOpen(true);
 	}
 

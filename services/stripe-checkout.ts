@@ -33,6 +33,7 @@ export async function createStripeCheckoutSession({
 			ui_mode: "hosted_page",
 			allowed_payment_method_types: ["card"],
 			allow_promotion_codes: false,
+			customer_email: order.customer_email,
 
 			client_reference_id: order.order_id,
 
@@ -41,6 +42,7 @@ export async function createStripeCheckoutSession({
 			},
 
 			payment_intent_data: {
+				receipt_email: order.customer_email,
 				metadata: {
 					order_id: order.order_id,
 				},

@@ -8,6 +8,9 @@ import { shippingQuoteRequestSchema } from "@/schemas/shipping";
 export const checkoutRequestSchema = shippingQuoteRequestSchema
 	.extend({
 		checkoutAttemptId: z.uuid(),
+		adultConfirmed: z.literal(true, {
+			message: "Confirma que eres mayor de 18 años para continuar.",
+		}),
 
 		productId: z.uuid({
 			message: "El producto no es válido.",

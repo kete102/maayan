@@ -34,6 +34,7 @@ PAYLOAD="$(
     --arg discountCode "$DISCOUNT_CODE" \
     '{
         checkoutAttemptId: $attemptId,
+        adultConfirmed: true,
         productId: $productId,
         quantity: 1,
         country: "ES",

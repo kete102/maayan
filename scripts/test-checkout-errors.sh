@@ -298,6 +298,7 @@ build_payload() {
     --arg email "${EMAIL_PREFIX}-customer@example.com" \
     '{
       checkoutAttemptId: $attemptId,
+      adultConfirmed: true,
       productId: $productId,
       quantity: 1,
       country: "ES",

@@ -69,7 +69,7 @@ curl --fail --silent --show-error -X POST -H "Origin: $BASE_URL" -c "$COOKIE_FIL
 
 payload() {
   jq -n --arg attempt "$1" --arg product "$PRODUCT_ID" --arg discount "${2:-}" \
-    '{checkoutAttemptId:$attempt,productId:$product,quantity:1,country:"ES",postalCode:"28001",
+    '{checkoutAttemptId:$attempt,adultConfirmed:true,productId:$product,quantity:1,country:"ES",postalCode:"28001",
       customer:{firstName:"Test",lastName:"Customer",email:"customer@example.com",phone:"+34600000000"},
       shippingAddress:{addressLine1:"Calle de prueba 10",addressLine2:"2A",city:"Madrid",province:"Madrid"}}
       + (if $discount == "" then {} else {discountCode:$discount} end)' > "$PAYLOAD_FILE"

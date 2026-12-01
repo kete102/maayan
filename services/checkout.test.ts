@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import Stripe from "stripe";
 import type { CheckoutRequest } from "@/schemas/checkout";
 
 const { getAttempt, createOrder, attachSession, quote, stripeSession } =
@@ -22,6 +23,7 @@ import { startCheckout } from "@/services/checkout";
 
 const request: CheckoutRequest = {
 	checkoutAttemptId: "00000000-0000-4000-8000-000000000001",
+	adultConfirmed: true,
 	productId: "00000000-0000-4000-8000-000000000002",
 	quantity: 1,
 	country: "ES",
@@ -97,5 +99,34 @@ describe("checkout retries", () => {
 		await expect(startCheckout({ request, browserSecret })).rejects.toThrow();
 		expect(quote).not.toHaveBeenCalled();
 		expect(createOrder).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		new Stripe.errors.StripeConnectionError({ message: "Connection failed" }),
+		new Stripe.errors.StripeAPIError({ message: "Stripe unavailable" }),
+		new Stripe.errors.StripeRateLimitError({ message: "Rate limited" }),
+	])("maps temporary Stripe failures to a retryable 503", async (source) => {
+		getAttempt.mockResolvedValue(472);
+		stripeSession.mockRejectedValue(source);
+		await expect(
+			startCheckout({ request, browserSecret })
+		).rejects.toMatchObject({
+			code: "PAYMENT_SERVICE_UNAVAILABLE",
+			status: 503,
+			cause: source,
+		});
+		expect(attachSession).not.toHaveBeenCalled();
+	});
+
+	it("does not misclassify unexpected Stripe failures as temporary", async () => {
+		getAttempt.mockResolvedValue(472);
+		stripeSession.mockRejectedValue(new Error("Unexpected"));
+		await expect(
+			startCheckout({ request, browserSecret })
+		).rejects.toMatchObject({
+			code: "CHECKOUT_FAILED",
+			status: 500,
+		});
+		expect(attachSession).not.toHaveBeenCalled();
 	});
 });

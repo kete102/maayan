@@ -183,6 +183,7 @@ export function CheckoutForm() {
 				const id = existing?.id ?? crypto.randomUUID();
 				const parsed = checkoutRequestSchema.safeParse({
 					checkoutAttemptId: id,
+					adultConfirmed: form.get("adultConfirmed") === "on",
 					productId: item.product.id,
 					quantity: item.quantity,
 					country: "ES",
@@ -380,6 +381,15 @@ export function CheckoutForm() {
 					<label className="flex items-start gap-3 text-sm">
 						<input
 							className="mt-1"
+							name="adultConfirmed"
+							type="checkbox"
+							required
+						/>
+						<span>Confirmo que soy mayor de 18 años.</span>
+					</label>
+					<label className="flex items-start gap-3 text-sm">
+						<input
+							className="mt-1"
 							type="checkbox"
 							required
 						/>
@@ -419,6 +429,10 @@ export function CheckoutForm() {
 							{currentQuote ? formatPrice(currentQuote.cents) : "Pendiente"}
 						</span>
 					</div>
+					<p className="text-sm">
+						Entrega estimada: 2–3 días hábiles desde la compra, dependiendo del
+						transportista.
+					</p>
 					<p className="text-muted-foreground text-xs">
 						El precio, el descuento y el envío definitivos se confirman en la
 						página de pago.

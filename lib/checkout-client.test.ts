@@ -14,6 +14,7 @@ import type { CheckoutRequest } from "@/schemas/checkout";
 
 const request: CheckoutRequest = {
 	checkoutAttemptId: "00000000-0000-4000-8000-000000000001",
+	adultConfirmed: true,
 	productId: "00000000-0000-4000-8000-000000000002",
 	quantity: 1,
 	country: "ES",
@@ -77,6 +78,23 @@ describe("checkout client safety", () => {
 				customer: { ...request.customer, email: "other@example.com" },
 			})
 		).not.toBe(fingerprint);
+	});
+	it("preserves fingerprints made before adult confirmation was added", async () => {
+		const {
+			checkoutAttemptId: _id,
+			adultConfirmed: _adult,
+			...previousPayload
+		} = request;
+		void _id;
+		void _adult;
+		const digest = await crypto.subtle.digest(
+			"SHA-256",
+			new TextEncoder().encode(JSON.stringify(previousPayload))
+		);
+		const previousFingerprint = Array.from(new Uint8Array(digest), (byte) =>
+			byte.toString(16).padStart(2, "0")
+		).join("");
+		expect(await checkoutFingerprint(request)).toBe(previousFingerprint);
 	});
 	it("persists only attempt id and fingerprint and rejects corrupt recovery data", async () => {
 		const store = storage();

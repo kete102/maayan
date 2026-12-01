@@ -33,8 +33,8 @@ export async function POST(request: Request) {
 		);
 	}
 
-	// Production and preview must explicitly opt in to starting new orders.
-	// This deliberately does not affect Stripe webhooks or order recovery.
+	// Do not accept new orders before the launch time. Webhooks and recovery
+	// remain available independently of this gate.
 	if (!isStorefrontOpen()) {
 		return NextResponse.json(
 			{

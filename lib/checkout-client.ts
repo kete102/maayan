@@ -47,8 +47,15 @@ export async function checkoutFingerprint(
 	request: CheckoutRequest
 ): Promise<string> {
 	// Do not persist the customer's personal details in browser storage.
-	const { checkoutAttemptId: _id, ...payload } = request;
+	// This confirmation is required for every request but is not an order detail.
+	// Excluding it preserves fingerprints of attempts created before it existed.
+	const {
+		checkoutAttemptId: _id,
+		adultConfirmed: _adultConfirmed,
+		...payload
+	} = request;
 	void _id;
+	void _adultConfirmed;
 	const bytes = new TextEncoder().encode(JSON.stringify(payload));
 	const hash = await crypto.subtle.digest("SHA-256", bytes);
 	return Array.from(new Uint8Array(hash), (byte) =>

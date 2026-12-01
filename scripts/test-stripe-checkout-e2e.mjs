@@ -546,7 +546,6 @@ try {
 				STRIPE_WEBHOOK_SECRET: webhookSecret,
 				MAAYAN_CHECKOUT_E2E: "1",
 				NODE_OPTIONS: `--import=${preload}`,
-				CHECKOUT_RECOVERY_EMAIL_ENABLED: "false",
 				RESEND_API_KEY: "",
 				SENDCLOUD_API_KEY: "fixture",
 				SENDCLOUD_API_SECRET: "fixture",

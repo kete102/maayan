@@ -2,13 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	beginCheckout,
 	checkoutCartError,
-	checkoutFingerprint,
-	getCheckoutRecovery,
-	isSafeInitialCheckoutError,
-	migrateCheckoutAttempt,
-	readCheckoutAttempt,
-	saveCheckoutAttempt,
-	withCheckoutLock,
+	CheckoutRequestError,
+	clearLegacyCheckoutAttempt,
+	isStaleAttemptError,
 } from "@/lib/checkout-client";
 import type { CheckoutRequest } from "@/schemas/checkout";
 
@@ -33,263 +29,117 @@ const request: CheckoutRequest = {
 	},
 };
 
-function storage(): Storage {
-	const values = new Map<string, string>();
-	return {
-		get length() {
-			return values.size;
-		},
-		clear: () => values.clear(),
-		getItem: (key) => values.get(key) ?? null,
-		key: (index) => Array.from(values.keys())[index] ?? null,
-		removeItem: (key) => {
-			values.delete(key);
-		},
-		setItem: (key, value) => {
-			values.set(key, value);
-		},
-	};
-}
+const initialized = () => new Response(null, { status: 204 });
 
-describe("checkout client safety", () => {
-	it("requires exactly one product and at most two units without modifying the cart", () => {
+describe("checkout cart", () => {
+	it("requires exactly one product and at most two units", () => {
 		expect(checkoutCartError([])).not.toBeNull();
 		expect(
 			checkoutCartError([{ quantity: 1 }, { quantity: 1 }])
 		).not.toBeNull();
 		expect(checkoutCartError([{ quantity: 3 }])).not.toBeNull();
-		expect(checkoutCartError([{ quantity: 1.5 }])).not.toBeNull();
+		expect(checkoutCartError([{ quantity: 0 }])).not.toBeNull();
 		expect(checkoutCartError([{ quantity: 2 }])).toBeNull();
 	});
-	it("binds the fingerprint to checkout details but not the attempt id", async () => {
-		const fingerprint = await checkoutFingerprint(request);
-		expect(
-			await checkoutFingerprint({
-				...request,
-				checkoutAttemptId: "00000000-0000-4000-8000-000000000003",
-			})
-		).toBe(fingerprint);
-		expect(await checkoutFingerprint({ ...request, quantity: 2 })).not.toBe(
-			fingerprint
-		);
-		expect(
-			await checkoutFingerprint({
-				...request,
-				customer: { ...request.customer, email: "other@example.com" },
-			})
-		).not.toBe(fingerprint);
-	});
-	it("preserves fingerprints made before adult confirmation was added", async () => {
-		const {
-			checkoutAttemptId: _id,
-			adultConfirmed: _adult,
-			...previousPayload
-		} = request;
-		void _id;
-		void _adult;
-		const digest = await crypto.subtle.digest(
-			"SHA-256",
-			new TextEncoder().encode(JSON.stringify(previousPayload))
-		);
-		const previousFingerprint = Array.from(new Uint8Array(digest), (byte) =>
-			byte.toString(16).padStart(2, "0")
-		).join("");
-		expect(await checkoutFingerprint(request)).toBe(previousFingerprint);
-	});
-	it("persists only attempt id and fingerprint and rejects corrupt recovery data", async () => {
-		const store = storage();
-		const attempt = {
-			id: request.checkoutAttemptId,
-			fingerprint: await checkoutFingerprint(request),
-		};
-		saveCheckoutAttempt(store, attempt);
-		expect(readCheckoutAttempt(store)).toEqual(attempt);
-		expect(store.getItem("maayan_checkout_attempt_v1")).not.toContain(
-			request.customer.email
-		);
-		store.setItem("maayan_checkout_attempt_v1", "{}");
-		expect(() => readCheckoutAttempt(store)).toThrow();
-	});
-	it("only recognizes definitive pre-order errors for a first attempt", () => {
-		expect(isSafeInitialCheckoutError("INVALID_DISCOUNT_CODE")).toBe(true);
-		expect(isSafeInitialCheckoutError("PAYMENT_SERVICE_UNAVAILABLE")).toBe(
-			false
-		);
-		expect(isSafeInitialCheckoutError("CHECKOUT_FAILED")).toBe(false);
-		expect(isSafeInitialCheckoutError("CHECKOUT_ATTEMPT_MISMATCH")).toBe(false);
-	});
-	it("retains the original attempt after a lost response and retries with the same id", async () => {
-		const store = storage();
+});
+
+describe("beginCheckout", () => {
+	it("initializes the browser, sends the request and returns the Stripe URL", async () => {
 		const send = vi
 			.fn<typeof fetch>()
-			.mockResolvedValueOnce(new Response(null, { status: 204 }))
-			.mockImplementationOnce(async () => {
-				expect(readCheckoutAttempt(store)?.id).toBe(request.checkoutAttemptId);
-				throw new TypeError("network failure");
-			})
-			.mockResolvedValueOnce(new Response(null, { status: 204 }))
+			.mockResolvedValueOnce(initialized())
 			.mockResolvedValueOnce(
 				Response.json({ checkoutUrl: "https://checkout.stripe.com/c/pay/test" })
 			);
-		await expect(beginCheckout(request, store, send)).rejects.toThrow();
-		expect(readCheckoutAttempt(store)?.id).toBe(request.checkoutAttemptId);
-		await expect(beginCheckout(request, store, send)).resolves.toBe(
+		await expect(beginCheckout(request, send)).resolves.toBe(
 			"https://checkout.stripe.com/c/pay/test"
 		);
-		expect(
-			JSON.parse(String(send.mock.calls[3][1]?.body)).checkoutAttemptId
-		).toBe(request.checkoutAttemptId);
+		expect(send.mock.calls[0][0]).toBe("/api/checkout/initialize");
+		expect(send.mock.calls[1][0]).toBe("/api/checkout");
+		expect(JSON.parse(String(send.mock.calls[1][1]?.body))).toEqual(request);
 	});
-	it("blocks changed data before making a request", async () => {
-		const store = storage();
-		saveCheckoutAttempt(store, {
-			id: request.checkoutAttemptId,
-			fingerprint: await checkoutFingerprint(request),
-		});
-		const send = vi.fn<typeof fetch>();
-		await expect(
-			beginCheckout({ ...request, quantity: 2 }, store, send)
-		).rejects.toThrow("otros datos");
-		expect(send).not.toHaveBeenCalled();
-	});
-	it("clears a definitive rejection only on the first attempt", async () => {
-		const store = storage();
-		const rejected = () =>
-			Response.json(
-				{ code: "INVALID_DISCOUNT_CODE", error: "Código inválido" },
-				{ status: 422 }
+
+	it("reports the API error with its code", async () => {
+		const send = vi
+			.fn<typeof fetch>()
+			.mockResolvedValueOnce(initialized())
+			.mockResolvedValueOnce(
+				Response.json(
+					{ code: "INVALID_DISCOUNT_CODE", error: "Código inválido" },
+					{ status: 422 }
+				)
 			);
+		const error = await beginCheckout(request, send).catch((e) => e);
+		expect(error).toBeInstanceOf(CheckoutRequestError);
+		expect(error.message).toBe("Código inválido");
+		expect(error.code).toBe("INVALID_DISCOUNT_CODE");
+	});
+
+	it("falls back to a generic message for an unreadable error response", async () => {
 		const send = vi
 			.fn<typeof fetch>()
-			.mockResolvedValueOnce(new Response(null, { status: 204 }))
-			.mockResolvedValueOnce(rejected())
-			.mockResolvedValueOnce(new Response(null, { status: 204 }))
-			.mockResolvedValueOnce(rejected());
-		await expect(beginCheckout(request, store, send)).rejects.toThrow(
-			"Código inválido"
+			.mockResolvedValueOnce(initialized())
+			.mockResolvedValueOnce(new Response("<html>", { status: 502 }));
+		await expect(beginCheckout(request, send)).rejects.toThrow(
+			"No se ha podido iniciar la compra."
 		);
-		expect(readCheckoutAttempt(store)).toBeNull();
-		saveCheckoutAttempt(store, {
-			id: request.checkoutAttemptId,
-			fingerprint: await checkoutFingerprint(request),
-		});
-		await expect(beginCheckout(request, store, send)).rejects.toThrow(
-			"Código inválido"
-		);
-		expect(readCheckoutAttempt(store)).not.toBeNull();
 	});
-	it("retains the attempt and rejects a non-Stripe redirect", async () => {
-		const store = storage();
+
+	it("fails when the browser cannot be initialized, without creating an order", async () => {
 		const send = vi
 			.fn<typeof fetch>()
-			.mockResolvedValueOnce(new Response(null, { status: 204 }))
-			.mockResolvedValueOnce(
-				Response.json({
-					checkoutUrl: "https://checkout.stripe.com.example.org/pay",
-				})
-			);
-		await expect(beginCheckout(request, store, send)).rejects.toThrow(
-			"verificar"
+			.mockResolvedValueOnce(new Response(null, { status: 500 }));
+		await expect(beginCheckout(request, send)).rejects.toThrow(
+			"No se ha podido iniciar la compra."
 		);
-		expect(readCheckoutAttempt(store)).not.toBeNull();
+		expect(send).toHaveBeenCalledTimes(1);
 	});
-	it("migrates a tab-local attempt without overwriting a different shared attempt", async () => {
-		const shared = storage();
-		const tab = storage();
-		const attempt = {
-			id: request.checkoutAttemptId,
-			fingerprint: await checkoutFingerprint(request),
-		};
-		saveCheckoutAttempt(tab, attempt);
-		expect(migrateCheckoutAttempt(shared, tab)).toEqual(attempt);
-		expect(readCheckoutAttempt(shared)).toEqual(attempt);
-		expect(readCheckoutAttempt(tab)).toBeNull();
-		saveCheckoutAttempt(tab, {
-			...attempt,
-			id: "00000000-0000-4000-8000-000000000003",
-		});
-		expect(() => migrateCheckoutAttempt(shared, tab)).toThrow("distintas");
-		expect(readCheckoutAttempt(shared)).toEqual(attempt);
-		expect(readCheckoutAttempt(tab)).not.toBeNull();
+
+	it("rejects a redirect that is not Stripe Checkout", async () => {
+		for (const checkoutUrl of [
+			"https://checkout.stripe.com.example.org/pay",
+			"http://checkout.stripe.com/pay",
+		]) {
+			const send = vi
+				.fn<typeof fetch>()
+				.mockResolvedValueOnce(initialized())
+				.mockResolvedValueOnce(Response.json({ checkoutUrl }));
+			await expect(beginCheckout(request, send)).rejects.toThrow("verificar");
+		}
 	});
-	it("fails closed if browser locking is unavailable or another tab holds the lock", async () => {
-		await expect(
-			withCheckoutLock(async () => "done", null as unknown as LockManager)
-		).rejects.toThrow("navegador");
-		const locks = {
-			request: async (
-				_name: string,
-				_options: unknown,
-				callback: (lock: null) => Promise<unknown>
-			) => callback(null),
-		} as unknown as LockManager;
-		const operation = vi.fn(async () => "done");
-		await expect(withCheckoutLock(operation, locks)).rejects.toThrow(
-			"otra pestaña"
-		);
-		expect(operation).not.toHaveBeenCalled();
-	});
-	it("only accepts a trusted Stripe URL from recovery", async () => {
+
+	it("rejects a response without a checkout URL", async () => {
 		const send = vi
 			.fn<typeof fetch>()
-			.mockResolvedValueOnce(
-				Response.json({
-					state: "open",
-					checkoutUrl: "https://checkout.stripe.com/c/pay/test",
-				})
-			)
-			.mockResolvedValueOnce(
-				Response.json({
-					state: "open",
-					checkoutUrl: "https://checkout.stripe.com.example.org",
-				})
-			)
-			.mockResolvedValueOnce(Response.json({ state: "needs_review" }));
-		expect(await getCheckoutRecovery(request.checkoutAttemptId, send)).toEqual({
-			state: "open",
-			checkoutUrl: "https://checkout.stripe.com/c/pay/test",
-		});
-		await expect(
-			getCheckoutRecovery(request.checkoutAttemptId, send)
-		).rejects.toThrow("verificar");
-		expect(await getCheckoutRecovery(request.checkoutAttemptId, send)).toEqual({
-			state: "needs_review",
-		});
+			.mockResolvedValueOnce(initialized())
+			.mockResolvedValueOnce(Response.json({ ok: true }));
+		await expect(beginCheckout(request, send)).rejects.toThrow(
+			"No se ha podido recuperar"
+		);
 	});
-	it("serializes two tabs before either can select a new attempt", async () => {
-		const store = storage();
-		let release!: () => void;
-		const gate = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		let tail = Promise.resolve();
-		const locks = {
-			request: (
-				_name: string,
-				_options: unknown,
-				callback: (lock: object) => Promise<unknown>
-			) => {
-				const running = tail.then(() => callback({}));
-				tail = running.then(
-					() => undefined,
-					() => undefined
-				);
-				return running;
+});
+
+describe("stale attempts", () => {
+	it("recognizes the codes that require a new attempt", () => {
+		expect(isStaleAttemptError("CHECKOUT_ATTEMPT_MISMATCH")).toBe(true);
+		expect(isStaleAttemptError("CHECKOUT_ATTEMPT_INACTIVE")).toBe(true);
+		expect(isStaleAttemptError("INVALID_DISCOUNT_CODE")).toBe(false);
+		expect(isStaleAttemptError(undefined)).toBe(false);
+	});
+});
+
+describe("legacy attempt cleanup", () => {
+	it("removes the old attempt from every storage and survives a blocked one", () => {
+		const removed: string[] = [];
+		const ok = {
+			removeItem: (key: string) => removed.push(key),
+		} as unknown as Storage;
+		const blocked = {
+			removeItem: () => {
+				throw new Error("blocked");
 			},
-		} as unknown as LockManager;
-		const first = withCheckoutLock(async () => {
-			saveCheckoutAttempt(store, {
-				id: request.checkoutAttemptId,
-				fingerprint: await checkoutFingerprint(request),
-			});
-			await gate;
-		}, locks);
-		const second = withCheckoutLock(
-			async () => readCheckoutAttempt(store)?.id,
-			locks
-		);
-		release();
-		await first;
-		expect(await second).toBe(request.checkoutAttemptId);
+		} as unknown as Storage;
+		expect(() => clearLegacyCheckoutAttempt(blocked, ok)).not.toThrow();
+		expect(removed).toEqual(["maayan_checkout_attempt_v1"]);
 	});
 });

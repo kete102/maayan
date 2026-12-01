@@ -11,12 +11,12 @@ import {
 } from "@/components/ui/form-styles";
 import {
 	beginCheckout,
-	CHECKOUT_ATTEMPT_STORAGE_KEY,
 	checkoutCartError,
-	migrateCheckoutAttempt,
-	readCheckoutAttempt,
-	withCheckoutLock,
+	CheckoutRequestError,
+	clearLegacyCheckoutAttempt,
+	isStaleAttemptError,
 } from "@/lib/checkout-client";
+import { CONTACT_EMAIL } from "@/lib/launch";
 import { formatPrice } from "@/lib/money";
 import { getProductImage } from "@/lib/product-image";
 import {
@@ -73,9 +73,6 @@ export function CheckoutForm() {
 	const [quoteError, setQuoteError] = useState("");
 	const [quoteRetry, setQuoteRetry] = useState(0);
 	const [error, setError] = useState("");
-	const [storageReady, setStorageReady] = useState(false);
-	const [attemptId, setAttemptId] = useState<string | null>(null);
-	const hasAttempt = attemptId !== null;
 	const [submitting, setSubmitting] = useState(false);
 	// Prefilled from the cart; null means "not edited here".
 	const [wantsOverride, setWantsOverride] = useState<boolean | null>(null);
@@ -83,6 +80,9 @@ export function CheckoutForm() {
 		null
 	);
 	const submittingRef = useRef(false);
+	// One id per open page: repeating the same submit reuses its order, while a
+	// new page or changed details start a new one.
+	const attemptIdRef = useRef<string | null>(null);
 	const item = items.length === 1 ? items[0] : undefined;
 	const productImage = item ? getProductImage(item.product) : null;
 	const wantsDedication = wantsOverride ?? Boolean(item?.dedication);
@@ -103,43 +103,7 @@ export function CheckoutForm() {
 			: undefined;
 
 	useEffect(() => {
-		let active = true;
-		async function initialize() {
-			try {
-				const attempt = await withCheckoutLock(async () =>
-					migrateCheckoutAttempt(localStorage, sessionStorage)
-				);
-				if (active) {
-					setAttemptId(attempt?.id ?? null);
-					setStorageReady(true);
-				}
-			} catch (caught) {
-				if (active)
-					setError(
-						caught instanceof Error
-							? caught.message
-							: "No se puede recuperar la compra en este navegador. Contacta con info@maayan.shop."
-					);
-			}
-		}
-		function onStorage(event: StorageEvent) {
-			if (event.key !== CHECKOUT_ATTEMPT_STORAGE_KEY && event.key !== null)
-				return;
-			try {
-				setAttemptId(readCheckoutAttempt(localStorage)?.id ?? null);
-			} catch {
-				setStorageReady(false);
-				setError(
-					"No se puede recuperar la compra en este navegador. Contacta con info@maayan.shop."
-				);
-			}
-		}
-		void initialize();
-		window.addEventListener("storage", onStorage);
-		return () => {
-			active = false;
-			window.removeEventListener("storage", onStorage);
-		};
+		clearLegacyCheckoutAttempt(localStorage, sessionStorage);
 	}, []);
 
 	useEffect(() => {
@@ -190,61 +154,61 @@ export function CheckoutForm() {
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (submittingRef.current || !item || cartError || !storageReady) return;
+		if (submittingRef.current || !item || cartError || !currentQuote) return;
 		submittingRef.current = true;
 		setSubmitting(true);
 		setError("");
 		try {
 			const form = new FormData(event.currentTarget);
 			const value = (name: string) => String(form.get(name) ?? "");
-			const url = await withCheckoutLock(async () => {
-				const existing = migrateCheckoutAttempt(localStorage, sessionStorage);
-				if (!existing && !currentQuote)
-					throw new Error(
-						"Espera a que se calcule el envío antes de continuar."
-					);
-				const id = existing?.id ?? crypto.randomUUID();
-				const parsed = checkoutRequestSchema.safeParse({
-					checkoutAttemptId: id,
-					adultConfirmed: form.get("adultConfirmed") === "on",
-					productId: item.product.id,
-					quantity: item.quantity,
-					country: "ES",
-					postalCode,
-					...(value("discountCode").trim()
-						? { discountCode: value("discountCode") }
-						: {}),
-					...(wantsDedication && value("dedication").trim()
-						? { dedication: value("dedication") }
-						: {}),
-					customer: {
-						firstName: value("firstName"),
-						lastName: value("lastName"),
-						email: value("email"),
-						phone: value("phone"),
-					},
-					shippingAddress: {
-						addressLine1: value("addressLine1"),
-						addressLine2: value("addressLine2"),
-						city: value("city"),
-						province: value("province"),
-					},
-				});
-				if (!parsed.success)
-					throw new Error(
-						parsed.error.issues[0]?.message ?? "Revisa los datos de la compra."
-					);
-				return beginCheckout(parsed.data, localStorage, fetch, (exists) =>
-					setAttemptId(exists ? id : null)
-				);
+			const id = (attemptIdRef.current ??= crypto.randomUUID());
+			const parsed = checkoutRequestSchema.safeParse({
+				checkoutAttemptId: id,
+				adultConfirmed: form.get("adultConfirmed") === "on",
+				productId: item.product.id,
+				quantity: item.quantity,
+				country: "ES",
+				postalCode,
+				...(value("discountCode").trim()
+					? { discountCode: value("discountCode") }
+					: {}),
+				...(wantsDedication && value("dedication").trim()
+					? { dedication: value("dedication") }
+					: {}),
+				customer: {
+					firstName: value("firstName"),
+					lastName: value("lastName"),
+					email: value("email"),
+					phone: value("phone"),
+				},
+				shippingAddress: {
+					addressLine1: value("addressLine1"),
+					addressLine2: value("addressLine2"),
+					city: value("city"),
+					province: value("province"),
+				},
 			});
-			window.location.assign(url);
+			if (!parsed.success)
+				throw new Error(
+					parsed.error.issues[0]?.message ?? "Revisa los datos de la compra."
+				);
+			window.location.assign(await beginCheckout(parsed.data));
 		} catch (caught) {
-			setError(
-				caught instanceof Error && !(caught instanceof TypeError)
-					? caught.message
-					: "No se ha podido iniciar la compra. Inténtalo con los mismos datos."
-			);
+			if (
+				caught instanceof CheckoutRequestError &&
+				isStaleAttemptError(caught.code)
+			) {
+				attemptIdRef.current = null;
+				setError(
+					"Hemos actualizado tu compra. Pulsa de nuevo en continuar al pago."
+				);
+			} else {
+				setError(
+					caught instanceof Error && !(caught instanceof TypeError)
+						? caught.message
+						: "No se ha podido iniciar la compra."
+				);
+			}
 		} finally {
 			submittingRef.current = false;
 			setSubmitting(false);
@@ -524,8 +488,14 @@ export function CheckoutForm() {
 							página de pago.
 						</p>
 						<p className="text-muted-foreground text-xs">
-							Si la compra se interrumpe, vuelve desde este navegador. Si tienes
-							dudas, contacta con info@maayan.shop antes de crear otro pedido.
+							Si tienes cualquier problema con tu compra, escríbenos a{" "}
+							<a
+								className="underline"
+								href={`mailto:${CONTACT_EMAIL}`}
+							>
+								{CONTACT_EMAIL}
+							</a>
+							.
 						</p>
 						{quoteError && shippingValidation.success && (
 							<div
@@ -533,6 +503,16 @@ export function CheckoutForm() {
 								role="status"
 							>
 								<p>{quoteError}</p>
+								<p className="text-muted-foreground mt-1 text-xs">
+									Si el problema continúa, escríbenos a{" "}
+									<a
+										className="underline"
+										href={`mailto:${CONTACT_EMAIL}`}
+									>
+										{CONTACT_EMAIL}
+									</a>
+									.
+								</p>
 								<button
 									className="mt-2 underline"
 									type="button"
@@ -543,19 +523,27 @@ export function CheckoutForm() {
 							</div>
 						)}
 						{error && (
-							<p
-								className="text-destructive text-sm"
+							<div
+								className="text-destructive space-y-1 text-sm"
 								role="alert"
 							>
-								{error}
-							</p>
+								<p>{error}</p>
+								<p className="text-muted-foreground text-xs">
+									Si el problema continúa, escríbenos a{" "}
+									<a
+										className="underline"
+										href={`mailto:${CONTACT_EMAIL}`}
+									>
+										{CONTACT_EMAIL}
+									</a>
+									.
+								</p>
+							</div>
 						)}
 						<button
 							className="type-button bg-primary text-primary-foreground rounded-pill min-h-control w-full px-6 disabled:opacity-50"
 							type="submit"
-							disabled={
-								submitting || !storageReady || (!hasAttempt && !currentQuote)
-							}
+							disabled={submitting || !currentQuote}
 						>
 							{submitting ? "Preparando pago…" : "Continuar al pago"}
 						</button>

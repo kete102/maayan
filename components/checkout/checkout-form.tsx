@@ -172,9 +172,7 @@ export function CheckoutForm() {
 				...(value("discountCode").trim()
 					? { discountCode: value("discountCode") }
 					: {}),
-				...(wantsDedication && value("dedication").trim()
-					? { dedication: value("dedication") }
-					: {}),
+				...(wantsDedication ? { dedication: value("dedication") } : {}),
 				customer: {
 					firstName: value("firstName"),
 					lastName: value("lastName"),

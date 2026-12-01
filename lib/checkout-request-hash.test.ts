@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashCheckoutRequest } from "@/lib/checkout-request-hash";
 import { checkoutRequestSchema } from "@/schemas/checkout";
@@ -36,5 +37,35 @@ describe("checkout request hash", () => {
 		const first = hashCheckoutRequest({ ...request, dedication: "Para Ana" });
 		const second = hashCheckoutRequest({ ...request, dedication: "Para Luis" });
 		expect(new Set([none, first, second]).size).toBe(3);
+	});
+
+	it("keeps the pre-dedication hash for requests without one, so older orders can be resumed", () => {
+		const legacyPayload = {
+			version: 2,
+			productId: request.productId,
+			quantity: request.quantity,
+			country: request.country,
+			postalCode: request.postalCode,
+			discountCode: null,
+			customer: {
+				firstName: request.customer.firstName,
+				lastName: request.customer.lastName,
+				email: request.customer.email,
+				phone: request.customer.phone,
+			},
+			shippingAddress: {
+				addressLine1: request.shippingAddress.addressLine1,
+				addressLine2: null,
+				city: request.shippingAddress.city,
+				province: request.shippingAddress.province,
+			},
+		};
+		const legacyHash = createHmac("sha256", "test-secret")
+			.update(JSON.stringify(legacyPayload))
+			.digest("hex");
+		expect(hashCheckoutRequest(request)).toBe(legacyHash);
+		expect(
+			hashCheckoutRequest({ ...request, dedication: "Para Ana" })
+		).not.toBe(legacyHash);
 	});
 });

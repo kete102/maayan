@@ -111,7 +111,7 @@ Known consequences:
 - If the response to the first submit is lost, repeating it on the same page reuses the order; reloading the page does not.
 - A customer who paid but never reached the success page can simply buy again; nothing in the browser blocks them.
 
-Removed: `POST /api/checkout/recover`, the `/api/checkout/recovery-email` endpoints, `GET /api/cron/cleanup-checkout-recovery`, the `/checkout/recover` page and their services and tests. The recovery tables, functions and grants created by migrations `20261201120000_checkout_email_recovery.sql` and `20261201130000_cleanup_checkout_recovery.sql` remain in the database, unused; dropping them needs a separate, approved migration. `CHECKOUT_RECOVERY_SECRET` and `CHECKOUT_RECOVERY_EMAIL_ENABLED` are no longer read. The privacy policy (section 10) still describes the removed browser storage and recovery; update it with the owner's legal review.
+Removed: `POST /api/checkout/recover`, the `/api/checkout/recovery-email` endpoints, `GET /api/cron/cleanup-checkout-recovery`, the `/checkout/recover` page and their services and tests. Migration `20261201170000_drop_checkout_recovery.sql` drops the recovery tables and functions created by `20261201120000_checkout_email_recovery.sql` and `20261201130000_cleanup_checkout_recovery.sql`; apply it only after the release that removes the code, because the previous release still calls `get_checkout_recovery_grant`. `CHECKOUT_RECOVERY_SECRET` and `CHECKOUT_RECOVERY_EMAIL_ENABLED` are no longer read. The privacy policy (section 10) was updated to match; the owner's legal review is still pending.
 
 ## Stripe test-mode session verification
 

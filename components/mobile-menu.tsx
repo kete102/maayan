@@ -20,6 +20,16 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
 	const dialogRef = useRef<HTMLDivElement>(null);
 	const closeRef = useRef<HTMLButtonElement>(null);
 
+	// The dialog and its close button are hidden from the md breakpoint up.
+	useEffect(() => {
+		const desktop = window.matchMedia("(min-width: 48rem)");
+		function onChange(event: MediaQueryListEvent) {
+			if (event.matches) setOpenedOn(null);
+		}
+		desktop.addEventListener("change", onChange);
+		return () => desktop.removeEventListener("change", onChange);
+	}, []);
+
 	useEffect(() => {
 		if (!open) return;
 		const trigger = triggerRef.current;

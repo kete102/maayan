@@ -1,5 +1,5 @@
 allowBuilds:
-  '@stripe/cli': true
+  "@stripe/cli": true
   sharp: true
 overrides:
   postcss-selector-parser: ">=6.1.5"

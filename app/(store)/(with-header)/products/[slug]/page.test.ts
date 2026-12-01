@@ -28,9 +28,13 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("product page", () => {
 	it("redirects /products to the Origen page", () => {
-		const response = redirectProducts(new Request("https://maayan.shop/products"));
+		const response = redirectProducts(
+			new Request("https://maayan.shop/products")
+		);
 		expect(response.status).toBe(307);
-		expect(response.headers.get("location")).toBe("https://maayan.shop/products/origen");
+		expect(response.headers.get("location")).toBe(
+			"https://maayan.shop/products/origen"
+		);
 	});
 	it("does not load products before the storefront opens", async () => {
 		mocks.isStorefrontOpen.mockReturnValue(false);

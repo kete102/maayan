@@ -5,6 +5,25 @@ import { shippingAddressSchema } from "@/schemas/address";
 
 import { shippingQuoteRequestSchema } from "@/schemas/shipping";
 
+export const DEDICATION_MAX_LENGTH = CHECKOUT_CONFIG.maxDedicationLength;
+
+const dedicationSchema = z
+	.string()
+	.transform((value) => value.replace(/\r\n?/g, "\n"))
+	.pipe(
+		z
+			.string()
+			.trim()
+			.min(1, "Escribe la dedicatoria o desmarca la opción.")
+			.max(
+				DEDICATION_MAX_LENGTH,
+				`La dedicatoria no puede superar los ${DEDICATION_MAX_LENGTH} caracteres.`
+			)
+			.refine((value) => !/[^\P{Cc}\n]/u.test(value), {
+				message: "La dedicatoria contiene caracteres no válidos.",
+			})
+	);
+
 export const checkoutRequestSchema = shippingQuoteRequestSchema
 	.extend({
 		checkoutAttemptId: z.uuid(),
@@ -17,6 +36,8 @@ export const checkoutRequestSchema = shippingQuoteRequestSchema
 		}),
 
 		discountCode: z.string().trim().min(1).max(100).optional(),
+
+		dedication: dedicationSchema.optional(),
 
 		customer: customerSchema,
 

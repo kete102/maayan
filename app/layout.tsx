@@ -55,7 +55,7 @@ export default async function RootLayout({
 			<body className="font-sans antialiased">
 				<CartProvider>
 					<SiteShell>
-						<StandaloneHeader />
+						<StandaloneHeader storefrontOpen={storefrontOpen} />
 						{children}
 						<SiteFooter />
 					</SiteShell>

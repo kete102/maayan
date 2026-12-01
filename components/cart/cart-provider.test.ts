@@ -31,4 +31,24 @@ describe("addCartItem", () => {
 		expect(addCartItem([], product, 0)).toEqual([]);
 		expect(addCartItem([], product, 1.5)).toEqual([]);
 	});
+
+	it("keeps a trimmed dedication with the item and keeps it when adding more units", () => {
+		const first = addCartItem([], product, 1, "  Para Ana  ");
+		expect(first).toEqual([{ product, quantity: 1, dedication: "Para Ana" }]);
+		expect(addCartItem(first, product, 1)).toEqual([
+			{ product, quantity: 2, dedication: "Para Ana" },
+		]);
+		expect(addCartItem(first, product, 1, "Para Luis")[0].dedication).toBe(
+			"Para Luis"
+		);
+	});
+
+	it("ignores blank or over-long dedications", () => {
+		expect(addCartItem([], product, 1, "   ")[0]).not.toHaveProperty(
+			"dedication"
+		);
+		expect(addCartItem([], product, 1, "x".repeat(301))[0]).not.toHaveProperty(
+			"dedication"
+		);
+	});
 });

@@ -13,11 +13,22 @@ import { CHECKOUT_CONFIG } from "@/consts/checkout";
 export type CartItem = {
 	product: Product;
 	quantity: number;
+	/** Optional handwritten dedication for the whole order line. */
+	dedication?: string;
 };
+
+function cleanDedication(value: unknown): string | undefined {
+	if (typeof value !== "string") return undefined;
+	const trimmed = value.trim();
+	return trimmed.length > 0 &&
+		trimmed.length <= CHECKOUT_CONFIG.maxDedicationLength
+		? trimmed
+		: undefined;
+}
 
 type CartContextValue = {
 	items: CartItem[];
-	addItem: (product: Product, quantity?: number) => void;
+	addItem: (product: Product, quantity?: number, dedication?: string) => void;
 	removeItem: (id: string) => void;
 	updateQuantity: (id: string, quantity: number) => void;
 	clearCart: () => void;
@@ -39,10 +50,13 @@ function clampToStock(quantity: number, stock: number) {
 export function addCartItem(
 	items: CartItem[],
 	product: Product,
-	quantity: number
+	quantity: number,
+	dedication?: string
 ): CartItem[] {
 	if (!Number.isInteger(quantity) || quantity <= 0 || product.stock < 1)
 		return items;
+
+	const cleaned = cleanDedication(dedication);
 
 	const existing = items.find((item) => item.product.id === product.id);
 	if (existing) {
@@ -55,6 +69,7 @@ export function addCartItem(
 							Math.min(item.quantity + quantity, CHECKOUT_CONFIG.maxQuantity),
 							product.stock
 						),
+						...(cleaned !== undefined && { dedication: cleaned }),
 					}
 				: item
 		);
@@ -67,6 +82,7 @@ export function addCartItem(
 				Math.min(quantity, CHECKOUT_CONFIG.maxQuantity),
 				product.stock
 			),
+			...(cleaned !== undefined && { dedication: cleaned }),
 		},
 	];
 }
@@ -107,7 +123,13 @@ function loadCartFromStorage(): CartItem[] {
 			if (quantity < 1) continue;
 
 			seen.add(entry.product.id);
-			items.push({ ...entry, quantity });
+			const { dedication: storedDedication, ...rest } = entry;
+			const dedication = cleanDedication(storedDedication);
+			items.push({
+				...rest,
+				quantity,
+				...(dedication !== undefined && { dedication }),
+			});
 		}
 		return items;
 	} catch {
@@ -140,11 +162,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 		saveCartToStorage(items);
 	}, [items, hydrated]);
 
-	function addItem(product: Product, quantity = 1) {
+	function addItem(product: Product, quantity = 1, dedication?: string) {
 		if (!Number.isInteger(quantity) || quantity <= 0) return;
 		if (product.stock < 1) return;
 
-		setItems((prev) => addCartItem(prev, product, quantity));
+		setItems((prev) => addCartItem(prev, product, quantity, dedication));
 		setIsOpen(true);
 	}
 

@@ -75,7 +75,7 @@ export function ProductImageCarousel({
 			</div>
 			{multipleImages && (
 				<p
-					className="text-muted-foreground mt-3 text-center text-sm"
+					className="sr-only"
 					aria-live="polite"
 					aria-atomic="true"
 				>

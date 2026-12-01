@@ -17,7 +17,7 @@ En cumplimiento del Reglamento (UE) 2016/679, de Protección de Datos (RGPD), y 
 Según el uso que hagas del sitio web, podemos tratar los siguientes datos:
 
 - **Lista de espera:** nombre, dirección de correo electrónico, fecha de inscripción y constancia del consentimiento (fecha y dirección IP o confirmación por correo).
-- **Compras** (cuando la tienda esté operativa): nombre y apellidos, dirección de envío y facturación, teléfono si es necesario para la entrega, datos del pedido y datos de pago. Los datos de tarjeta los gestiona directamente Stripe; **M A A Y A N** no los almacena.
+- **Compras** (cuando la tienda esté operativa): nombre y apellidos, dirección de envío y facturación, teléfono si es necesario para la entrega, datos del pedido (incluida, en su caso, la dedicatoria personalizada) y datos de pago. Los datos de tarjeta los gestiona directamente Stripe; **M A A Y A N** no los almacena.
 - **Atención al cliente:** los datos que nos facilites al escribirnos.
 - **Datos técnicos:** dirección IP, tipo de navegador y registros de acceso necesarios para el funcionamiento y la seguridad del sitio.
 
@@ -111,12 +111,12 @@ Si detectamos que hemos recogido datos de un menor sin la autorización necesari
 
 Utilizamos almacenamiento en tu navegador para funciones de la tienda:
 
-- **Cookie `maayan_checkout`:** identifica de forma segura el navegador para gestionar y recuperar una compra. Se crea al iniciar una compra o al confirmar la recuperación por correo y tiene una duración de 7 días.
-- **Almacenamiento local:** conservamos el carrito y un identificador de intento de compra con una huella de los datos del pedido para permitir la recuperación y evitar reintentos inseguros. Estos datos permanecen en el navegador hasta que se eliminan mediante el flujo de compra o las opciones de almacenamiento del navegador. La huella puede considerarse un dato personal.
+- **Cookie `maayan_checkout`:** identifica de forma segura el navegador para asociar tu pedido a la sesión de pago. Se crea al iniciar una compra y tiene una duración de 7 días.
+- **Almacenamiento local:** conservamos el contenido del carrito (producto, cantidad y, en su caso, la dedicatoria que hayas escrito). Estos datos permanecen en el navegador hasta que los eliminas mediante las opciones de almacenamiento del navegador.
 
-Puedes eliminar las cookies y los datos almacenados desde la configuración de tu navegador. Si lo haces, podrías perder el carrito o la posibilidad de recuperar una compra desde ese navegador.
+Puedes eliminar las cookies y los datos almacenados desde la configuración de tu navegador. Si lo haces, podrías perder el carrito.
 
-En producción utilizamos **Vercel Web Analytics** para obtener estadísticas agregadas de uso. Según Vercel, esta herramienta no utiliza cookies y emplea un identificador temporal derivado de la solicitud, que se descarta después de 24 horas. Puede registrar datos como la página visitada, el sitio de procedencia, la fecha, la ubicación aproximada y el navegador. La analítica excluye la página de recuperación de compras y elimina los parámetros y fragmentos de las URL de los eventos enviados.
+En producción utilizamos **Vercel Web Analytics** para obtener estadísticas agregadas de uso. Según Vercel, esta herramienta no utiliza cookies y emplea un identificador temporal derivado de la solicitud, que se descarta después de 24 horas. Puede registrar datos como la página visitada, el sitio de procedencia, la fecha, la ubicación aproximada y el navegador. La analítica elimina los parámetros y fragmentos de las URL de los eventos enviados.
 
 Al navegar por el sitio, nuestro proveedor de alojamiento también puede registrar datos técnicos como tu dirección IP, la fecha y hora de acceso y el navegador utilizado. Los usamos para que el sitio funcione y sea seguro. Al finalizar una compra, el pago se realiza en la página de Stripe, donde se aplican sus propias políticas de privacidad y cookies.
 

@@ -28,6 +28,8 @@ export const orderNotificationSnapshotSchema = z
 		shippingCents: z.number().int().nonnegative(),
 		totalCents: z.number().int().positive(),
 		currency: z.literal("eur"),
+		// Absent in snapshots queued before dedications existed.
+		dedication: z.string().trim().min(1).max(300).nullish(),
 	})
 	.refine(
 		(order) =>

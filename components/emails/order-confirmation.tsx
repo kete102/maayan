@@ -108,6 +108,21 @@ export function OrderConfirmationEmail({ order, kind }: Props) {
 						<br />
 						España
 					</Text>
+					{order.dedication && (
+						<>
+							<Heading
+								as="h2"
+								style={{ fontSize: 20, fontWeight: 400 }}
+							>
+								{customer
+									? "Tu dedicatoria manuscrita"
+									: "Dedicatoria manuscrita"}
+							</Heading>
+							<Text style={{ whiteSpace: "pre-wrap", fontStyle: "italic" }}>
+								{order.dedication}
+							</Text>
+						</>
+					)}
 					{!customer && (
 						<Text>
 							Contacto: {order.customerEmail} · {order.phone}

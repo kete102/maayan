@@ -1,11 +1,10 @@
-import { createElement, type ReactNode } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Product } from "@/lib/products";
 
-vi.mock("@/components/cart/add-to-cart-button", () => ({
-	AddToCartButton: ({ children }: { children: ReactNode }) =>
-		createElement("button", null, children),
+vi.mock("@/components/home/product-purchase", () => ({
+	ProductPurchase: () => createElement("button", null, "Añadir mi Maayan"),
 }));
 import { StorefrontProduct } from "@/components/home/storefront-product";
 
@@ -32,20 +31,20 @@ describe("storefront product", () => {
 			createElement(StorefrontProduct, { product: null })
 		);
 		expect(html).toContain("No podemos mostrar esta edición");
-		expect(html).not.toContain("Añadir al carrito");
+		expect(html).not.toContain("Añadir mi Maayan");
 	});
 	it("does not offer reserved-out stock", () => {
 		const html = renderToStaticMarkup(
 			createElement(StorefrontProduct, { product: { ...product, stock: 0 } })
 		);
 		expect(html).toContain("No disponible en este momento");
-		expect(html).not.toContain("Añadir al carrito");
+		expect(html).not.toContain("Añadir mi Maayan");
 	});
 	it("offers the available edition without showing its provisional image", () => {
 		const html = renderToStaticMarkup(
 			createElement(StorefrontProduct, { product })
 		);
-		expect(html).toContain("Añadir al carrito");
+		expect(html).toContain("Añadir mi Maayan");
 		expect(html).toContain("Imagen del producto pendiente");
 		expect(html).not.toContain("/images/bible-navy-leather.png");
 	});
@@ -69,7 +68,6 @@ describe("storefront product", () => {
 				},
 			})
 		);
-		expect(html).toContain("Forrada a mano");
 		expect(html).toContain("Glosario");
 		expect(html).toContain("Traducción");
 		expect(html).toContain("NVI");
@@ -78,7 +76,30 @@ describe("storefront product", () => {
 		expect(html).not.toContain("%2Fimages%2Fsecond.jpg");
 		expect(html).toContain("Imagen siguiente");
 		expect(html).toContain("Imagen anterior");
-		expect(html).toContain("Imagen 1 de 2");
+		expect(html).toContain("imagen 1 de 2");
 		expect(html).not.toContain("/images/bible-navy-leather.png");
+	});
+	it("lists the specs and contents in the details section", () => {
+		const html = renderToStaticMarkup(
+			createElement(StorefrontProduct, {
+				product: {
+					...product,
+					contents: ["Índice", "Glosario", "Notas a pie de página"],
+					specs: [{ label: "Páginas", value: "992" }],
+				},
+			})
+		);
+		expect(html).toContain("Los detalles de ORIGEN");
+		expect(html).toContain("Cuidada en cada detalle.");
+		expect(html).toContain("Páginas");
+		expect(html).toContain("992");
+		expect(html).toContain("Contenido");
+		expect(html).toContain("Índice, glosario, notas a pie de página.");
+	});
+	it("does not show the details section when the product is unavailable", () => {
+		const html = renderToStaticMarkup(
+			createElement(StorefrontProduct, { product: null })
+		);
+		expect(html).not.toContain("Cuidada en cada detalle.");
 	});
 });

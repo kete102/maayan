@@ -16,10 +16,23 @@ describe("product images", () => {
 	});
 	it("keeps both product images in their configured order", () => {
 		const images = [
-			"/Biblias blancas con detalles botánicos y cruz dorada.png",
+			"/Biblias blancas con detalles botánicos y cruz dorada.jpeg",
 			"/Libro bordado blanco bajo cielo azul.png",
 		];
 		expect(getProductImages({ image_paths: images })).toEqual(images);
 		expect(getProductImage({ image_paths: images })).toBe(images[0]);
+	});
+	it("serves the optimized photo wherever the replaced one is still listed", () => {
+		const images = getProductImages({
+			image_paths: [
+				"/Biblias blancas con detalles botánicos y cruz dorada.png",
+				"/Libro bordado blanco bajo cielo azul.png",
+			],
+		});
+		expect(images).toEqual([
+			"/Biblias blancas con detalles botánicos y cruz dorada.jpeg",
+			"/Libro bordado blanco bajo cielo azul.png",
+		]);
+		expect(getProductImages({ image_paths: images })).toEqual(images);
 	});
 });

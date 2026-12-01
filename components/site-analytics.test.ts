@@ -1,7 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-const mocks = vi.hoisted(() => ({ usePathname: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: mocks.usePathname }));
+import { describe, expect, it } from "vitest";
 
 import { Analytics } from "@vercel/analytics/next";
 import { sanitizeAnalyticsEvent, SiteAnalytics } from "./site-analytics";
@@ -25,15 +22,6 @@ describe("site analytics privacy", () => {
 		).toEqual({ type: "event", url: "/products/origen" });
 	});
 
-	it("drops recovery events even if the script was already loaded", () => {
-		for (const url of [
-			"https://maayan.shop/checkout/recover#token",
-			"/checkout/recover/?token=secret",
-		]) {
-			expect(sanitizeAnalyticsEvent({ type: "pageview", url })).toBeNull();
-		}
-	});
-
 	it("drops malformed and unsupported URLs", () => {
 		for (const url of [
 			"not a url",
@@ -44,12 +32,9 @@ describe("site analytics privacy", () => {
 		}
 	});
 
-	it("wires the filter and does not mount analytics on recovery", () => {
-		mocks.usePathname.mockReturnValue("/checkout/success");
+	it("wires the filter into the analytics script", () => {
 		const element = SiteAnalytics();
 		expect(element?.type).toBe(Analytics);
 		expect(element?.props.beforeSend).toBe(sanitizeAnalyticsEvent);
-		mocks.usePathname.mockReturnValue("/checkout/recover");
-		expect(SiteAnalytics()).toBeNull();
 	});
 });

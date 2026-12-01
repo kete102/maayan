@@ -5,6 +5,7 @@ import { HeroVideo } from "@/components/home/hero-video";
 import Link from "next/link";
 import { ArrowRight, MailIcon } from "lucide-react";
 import { motion } from "motion/react";
+import { cn } from "@/lib/utils";
 
 export function Hero({ storefrontOpen = false }: { storefrontOpen?: boolean }) {
 	return (
@@ -26,14 +27,20 @@ export function Hero({ storefrontOpen = false }: { storefrontOpen?: boolean }) {
 
 			<div className="flex w-full flex-col items-center px-4 py-24 text-center">
 				<h1 className="pl-[0.32em] font-serif text-[clamp(2.75rem,10vw,8.5rem)] leading-none font-light tracking-[0.32em] text-black uppercase">
-					Maayan
+					{storefrontOpen ? "Origen" : "Maayan"}
 				</h1>
 				<p className="type-body text-foreground mx-auto mt-8 max-w-xl font-serif text-[1.375rem] leading-[1.45] font-medium text-pretty italic sm:text-[1.75rem] sm:leading-relaxed">
-					&ldquo;La belleza despierta algo en nosotros. Creemos que lo que vemos
-					puede ser el comienzo de algo mucho más grande.&rdquo;
+					Inspirada en la Creación, la reunión de las aguas, que llamó Mares
+					(Génesis 1:8) y todo lo que hay en su interior.
 				</p>
 				{storefrontOpen ? (
-					<p className="type-overline text-foreground mt-14">Edición Origen</p>
+					<p className="type-overline text-foreground mt-14 inline-flex items-center gap-3">
+						<span
+							className="bg-foreground size-2 animate-pulse rounded-full motion-reduce:animate-none"
+							aria-hidden="true"
+						/>
+						Primera edición · Ya disponible
+					</p>
 				) : (
 					<Countdown className="mt-14" />
 				)}
@@ -51,7 +58,11 @@ export function Hero({ storefrontOpen = false }: { storefrontOpen?: boolean }) {
 						<Link
 							href={storefrontOpen ? "/products/origen" : "/waitlist"}
 							transitionTypes={storefrontOpen ? undefined : ["nav-forward"]}
-							className="type-button border-ink group hover:bg-ink relative inline-flex items-center gap-3 overflow-hidden rounded-full border px-8 py-3 backdrop-blur-sm transition-colors duration-350 ease-in-out hover:text-white"
+							className={cn(
+								"type-button border-ink group hover:bg-ink active:bg-ink relative inline-flex touch-manipulation items-center gap-3 overflow-hidden rounded-full border backdrop-blur-sm transition-[background-color,color,transform] duration-350 ease-in-out [-webkit-tap-highlight-color:transparent] hover:text-white active:scale-[0.98] active:text-white",
+								"focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-4",
+								storefrontOpen ? "px-10 py-4 text-lg" : "px-8 py-3"
+							)}
 						>
 							{!storefrontOpen && (
 								<MailIcon
@@ -62,14 +73,16 @@ export function Hero({ storefrontOpen = false }: { storefrontOpen?: boolean }) {
 
 							<span>
 								{storefrontOpen
-									? "Descubrir Origen"
+									? "Hazte con la tuya"
 									: "Únete a la lista de espera"}
 							</span>
 
-							<ArrowRight
-								strokeWidth={1.5}
-								className="size-5 transition-transform duration-300 ease-out group-hover:translate-x-1"
-							/>
+							{!storefrontOpen && (
+								<ArrowRight
+									strokeWidth={1.5}
+									className="size-5 transition-transform duration-300 ease-out group-hover:translate-x-1"
+								/>
+							)}
 						</Link>
 					</motion.div>
 				</div>

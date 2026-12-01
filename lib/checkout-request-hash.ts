@@ -9,14 +9,17 @@ export function hashCheckoutRequest(input: CheckoutRequest): string {
 	if (!secret) {
 		throw new Error("Missing CHECKOUT_REQUEST_HASH_SECRET");
 	}
+	// Requests without a dedication must keep the exact version-2 payload, so
+	// an order created before dedications existed can still be resumed.
 	const payload = {
-		version: 2,
+		version: input.dedication === undefined ? 2 : 3,
 
 		productId: input.productId.toLowerCase(),
 		quantity: input.quantity,
 		country: input.country,
 		postalCode: input.postalCode.trim(),
 		discountCode: input.discountCode?.trim() || null,
+		...(input.dedication !== undefined && { dedication: input.dedication }),
 
 		customer: {
 			firstName: input.customer.firstName,

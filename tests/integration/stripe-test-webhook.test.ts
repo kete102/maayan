@@ -275,7 +275,6 @@ describe.skipIf(!enabled)("Stripe test-mode webhook processing", () => {
 					...process.env,
 					APP_URL: `http://127.0.0.1:${nextPort}`,
 					STRIPE_WEBHOOK_SECRET: webhookSecret,
-					CHECKOUT_RECOVERY_EMAIL_ENABLED: "false",
 					RESEND_API_KEY: "",
 				},
 				stdio: ["ignore", "pipe", "pipe"],

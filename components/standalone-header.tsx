@@ -1,39 +1,60 @@
 "use client";
 
-import { ArrowUpRightIcon, ShoppingBagIcon } from "lucide-react";
+import { ShoppingBagIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/components/cart/cart-provider";
+import { MobileMenu, type NavLink } from "@/components/mobile-menu";
 
-export function StandaloneHeader() {
+const NAV_LINKS: NavLink[] = [
+	{ href: "/products/origen", label: "Biblias" },
+	{ href: "/about", label: "Conócenos" },
+];
+
+const navLinkClassName =
+	"type-overline relative py-1 after:absolute after:inset-x-0 after:-bottom-0.5 " +
+	"after:h-px after:origin-center after:scale-x-0 after:bg-current " +
+	"after:transition-transform after:duration-300 after:ease-out " +
+	"hover:after:scale-x-100 focus-visible:after:scale-x-100 " +
+	"motion-reduce:after:transition-none";
+
+export function StandaloneHeader({
+	storefrontOpen = false,
+}: {
+	storefrontOpen?: boolean;
+}) {
 	const isHome = usePathname() === "/";
 	const { count, setIsOpen } = useCart();
 	return (
 		<header
-			className={`${isHome ? "absolute inset-x-0 top-0 z-30" : "relative"} flex items-center justify-between px-5 py-8 md:px-12`}
+			className={`${isHome ? "absolute inset-x-0 top-0 z-30" : "relative"} grid grid-cols-[1fr_auto] items-center px-5 py-8 md:grid-cols-[1fr_auto_1fr] md:px-12`}
 		>
 			<Link
 				href="/"
 				aria-label="MAAYAN - Ir al inicio"
-				className="type-wordmark tracking-[0.25em]"
+				className="type-wordmark justify-self-start tracking-[0.25em]"
 			>
 				MAAYAN
 			</Link>
 
-			<div className="flex items-center gap-4">
-				{!isHome && (
-					<Link
-						href="/"
-						transitionTypes={["nav-back"]}
-						className="type-overline group inline-flex items-center gap-2 opacity-70 transition-opacity duration-300 ease-in-out hover:opacity-100"
-					>
-						Volver
-						<ArrowUpRightIcon
-							className="size-5 transition-transform duration-300 ease-in-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-							strokeWidth={1.25}
-						/>
-					</Link>
-				)}
+			{storefrontOpen && (
+				<nav
+					aria-label="Principal"
+					className="col-start-2 hidden items-center gap-10 md:flex"
+				>
+					{NAV_LINKS.map((link) => (
+						<Link
+							key={link.href}
+							href={link.href}
+							className={navLinkClassName}
+						>
+							{link.label}
+						</Link>
+					))}
+				</nav>
+			)}
+
+			<div className="col-start-2 flex items-center gap-1 justify-self-end md:col-start-3 md:gap-4">
 				<button
 					type="button"
 					className="size-touch-target relative grid cursor-pointer place-items-center"
@@ -50,6 +71,7 @@ export function StandaloneHeader() {
 						</span>
 					)}
 				</button>
+				{storefrontOpen && <MobileMenu links={NAV_LINKS} />}
 			</div>
 		</header>
 	);

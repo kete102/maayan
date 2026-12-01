@@ -73,15 +73,6 @@ export function ProductImageCarousel({
 					</>
 				)}
 			</div>
-			{multipleImages && (
-				<p
-					className="text-muted-foreground mt-3 text-center text-sm"
-					aria-live="polite"
-					aria-atomic="true"
-				>
-					Imagen {index + 1} de {images.length}
-				</p>
-			)}
 		</div>
 	);
 }

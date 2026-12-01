@@ -42,7 +42,7 @@ export default async function AboutPage() {
 			{/* héroe */}
 			<section className="dark-surface relative isolate flex min-h-[70dvh] items-center overflow-hidden">
 				<Image
-					src="/images/canyon-story.webp"
+					src="/hero-poster.jpg"
 					alt=""
 					fill
 					priority

@@ -10,7 +10,7 @@ insert into public.products (
   3300,
   30,
   array[
-    '/Biblias blancas con detalles botánicos y cruz dorada.png',
+    '/Biblias blancas con detalles botánicos y cruz dorada.jpeg',
     '/Libro bordado blanco bajo cielo azul.png'
   ],
   array['Forrada a mano', 'Tela con textura coral'],

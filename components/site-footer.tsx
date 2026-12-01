@@ -1,12 +1,29 @@
+import { MailIcon } from "lucide-react";
 import Image from "next/image";
 import { InstagramIcon } from "@/components/icons/instagram-icon";
 import { TikTokIcon } from "@/components/icons/tiktok-icon";
-import { INSTAGRAM_URL, TIKTOK_URL } from "@/lib/launch";
+import { CONTACT_EMAIL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/launch";
 import Link from "next/link";
 
 const socials = [
-	{ label: "Instagram", href: INSTAGRAM_URL, Icon: InstagramIcon },
-	{ label: "TikTok", href: TIKTOK_URL, Icon: TikTokIcon },
+	{
+		label: "M A A Y A N en Instagram",
+		href: INSTAGRAM_URL,
+		Icon: InstagramIcon,
+		external: true,
+	},
+	{
+		label: "M A A Y A N en TikTok",
+		href: TIKTOK_URL,
+		Icon: TikTokIcon,
+		external: true,
+	},
+	{
+		label: "Escribir a M A A Y A N por correo",
+		href: `mailto:${CONTACT_EMAIL}`,
+		Icon: MailIcon,
+		external: false,
+	},
 ];
 
 const legalLinks = [
@@ -56,13 +73,15 @@ export function SiteFooter() {
 					<div className="flex flex-col items-center gap-4 sm:items-end">
 						<p className="type-overline text-muted-foreground">Síguenos</p>
 						<ul className="flex items-center gap-3">
-							{socials.map(({ label, href, Icon }) => (
+							{socials.map(({ label, href, Icon, external }) => (
 								<li key={label}>
 									<a
 										href={href}
-										target="_blank"
-										rel="noopener noreferrer"
-										aria-label={`M A A Y A N en ${label}`}
+										{...(external && {
+											target: "_blank",
+											rel: "noopener noreferrer",
+										})}
+										aria-label={label}
 										className="border-border text-foreground/80 hover:border-accent hover:text-accent inline-flex size-10 items-center justify-center rounded-full border transition-colors"
 									>
 										<Icon

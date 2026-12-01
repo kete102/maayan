@@ -193,15 +193,20 @@ function CartPanel({ storefrontOpen }: { storefrontOpen: boolean }) {
 											<p className="text-muted-foreground text-xs">
 												{item.product.short_description}
 											</p>
+											{item.dedication && (
+												<p className="text-muted-foreground text-xs italic">
+													Con dedicatoria manuscrita
+												</p>
+											)}
 											<div className="mt-auto flex items-center justify-between pt-2">
-												<div className="border-border rounded-pill flex items-center border">
+												<div className="border-border rounded-pill flex items-center overflow-hidden border">
 													<button
 														type="button"
 														onClick={() =>
 															updateQuantity(item.product.id, item.quantity - 1)
 														}
 														aria-label="Disminuir cantidad"
-														className="hover:bg-secondary rounded-pill grid size-10 place-items-center"
+														className="hover:bg-secondary active:bg-secondary grid size-10 place-items-center transition-colors"
 													>
 														<Minus className="h-3.5 w-3.5" />
 													</button>
@@ -221,7 +226,7 @@ function CartPanel({ storefrontOpen }: { storefrontOpen: boolean }) {
 																CHECKOUT_CONFIG.maxQuantity
 															)
 														}
-														className="hover:bg-secondary rounded-pill grid size-10 place-items-center disabled:opacity-40"
+														className="hover:bg-secondary active:bg-secondary grid size-10 place-items-center transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
 													>
 														<Plus className="h-3.5 w-3.5" />
 													</button>

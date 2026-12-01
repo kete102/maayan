@@ -76,6 +76,11 @@ export function CartPageClient() {
 										<p className="text-muted-foreground mt-1 text-xs">
 											{item.product.short_description}
 										</p>
+										{item.dedication && (
+											<p className="text-muted-foreground mt-1 text-xs italic">
+												Con dedicatoria manuscrita
+											</p>
+										)}
 									</div>
 									<button
 										type="button"
@@ -87,14 +92,14 @@ export function CartPageClient() {
 									</button>
 								</div>
 								<div className="mt-auto flex items-center justify-between pt-4">
-									<div className="border-border rounded-pill flex items-center border">
+									<div className="border-border rounded-pill flex items-center overflow-hidden border">
 										<button
 											type="button"
 											onClick={() =>
 												updateQuantity(item.product.id, item.quantity - 1)
 											}
 											aria-label="Disminuir cantidad"
-											className="hover:bg-secondary px-2.5 py-2"
+											className="hover:bg-secondary active:bg-secondary grid size-10 place-items-center transition-colors"
 										>
 											<Minus className="h-3.5 w-3.5" />
 										</button>
@@ -114,7 +119,7 @@ export function CartPageClient() {
 													CHECKOUT_CONFIG.maxQuantity
 												)
 											}
-											className="hover:bg-secondary px-2.5 py-2 disabled:opacity-40"
+											className="hover:bg-secondary active:bg-secondary grid size-10 place-items-center transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
 										>
 											<Plus className="h-3.5 w-3.5" />
 										</button>

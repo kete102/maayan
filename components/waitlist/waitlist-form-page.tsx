@@ -6,6 +6,11 @@ import Link from "next/link";
 import { ViewTransition, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 
+import {
+	checkboxClassName,
+	fieldLabelClassName,
+	underlineInputClassName,
+} from "@/components/ui/form-styles";
 import { WaitlistSuccess } from "@/components/waitlist/waitlist-success";
 
 type FormStatus = "idle" | "loading" | "success" | "error";
@@ -79,13 +84,7 @@ export function WaitlistFormPage() {
 
 	const isLoading = formStatus === "loading";
 
-	const inputClassName =
-		"type-body-sm border-border placeholder:text-muted-foreground/60 " +
-		"focus:border-foreground w-full rounded-none border-0 border-b " +
-		"bg-transparent px-0 py-3 ring-0 " +
-		"transition-[border-color,box-shadow] duration-300 outline-none " +
-		"focus:ring-0 focus:outline-none " +
-		"focus-visible:ring-0 focus-visible:outline-none";
+	const inputClassName = underlineInputClassName;
 
 	return (
 		<ViewTransition
@@ -173,7 +172,7 @@ export function WaitlistFormPage() {
 								<div>
 									<label
 										htmlFor="user_name"
-										className="type-overline text-muted-foreground mb-2 block"
+										className={fieldLabelClassName}
 									>
 										Nombre
 									</label>
@@ -194,7 +193,7 @@ export function WaitlistFormPage() {
 								<div>
 									<label
 										htmlFor="user_last_name"
-										className="type-overline text-muted-foreground mb-2 block"
+										className={fieldLabelClassName}
 									>
 										Apellidos
 									</label>
@@ -215,7 +214,7 @@ export function WaitlistFormPage() {
 								<div>
 									<label
 										htmlFor="email"
-										className="type-overline text-muted-foreground mb-2 block"
+										className={fieldLabelClassName}
 									>
 										Correo electrónico
 									</label>
@@ -238,7 +237,7 @@ export function WaitlistFormPage() {
 										type="checkbox"
 										name="privacy_accepted_at"
 										required
-										className="border-border accent-ink mt-1 size-4 shrink-0 rounded-none"
+										className={checkboxClassName}
 									/>
 
 									<span className="type-body-sm text-muted-foreground">
@@ -258,7 +257,7 @@ export function WaitlistFormPage() {
 									<input
 										type="checkbox"
 										name="commercial_communications_accepted"
-										className="border-border accent-ink mt-1 size-4 shrink-0 rounded-none"
+										className={checkboxClassName}
 									/>
 
 									<span className="type-body-sm text-muted-foreground">

@@ -7,9 +7,12 @@ insert into public.products (
   'Origen',
   'Inspirada en la Creación, el mar y las aguas',
   'Una biblia cuidadosamente forrada a mano con una tela elegida por su belleza y textura. Una pieza pensada para regalar, conservar y, sobre todo, abrir',
-  2800,
+  3300,
   30,
-  array['/images/bible-navy-leather.png'],
+  array[
+    '/Biblias blancas con detalles botánicos y cruz dorada.png',
+    '/Libro bordado blanco bajo cielo azul.png'
+  ],
   array['Forrada a mano', 'Tela con textura coral'],
   array[
     'Índice',

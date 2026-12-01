@@ -1,6 +1,6 @@
 # Términos y condiciones de compra
 
-**Última actualización:** 22 de noviembre de 2026
+**Última actualización:** 1 de diciembre de 2026
 
 ## 1. Identificación del vendedor
 
@@ -45,7 +45,7 @@ Para realizar un pedido, el cliente debe seguir estos pasos:
 2. Facilitar los datos necesarios para el pedido y el envío.
 3. Revisar el resumen del pedido (producto, personalización, importe total, gastos de envío y condiciones aplicables). Antes de pagar puede corregir cualquier error volviendo a los pasos anteriores o modificando los datos.
 4. Aceptar estas condiciones y la Política de privacidad. Si el pedido incluye un producto personalizado, aceptar expresamente que no admite desistimiento.
-5. Confirmar que es mayor de 18 años y pulsar el botón "Pedido con obligación de pago".
+5. Confirmar que es mayor de 18 años y continuar a la página segura de Stripe para revisar y completar el pago.
 
 El contrato se perfecciona cuando el pago es autorizado y el cliente recibe la confirmación del pedido por correo electrónico, con el resumen de su compra. **M A A Y A N** conserva el registro del pedido y emitirá la factura correspondiente.
 
@@ -61,9 +61,9 @@ El pedido se considera confirmado cuando el pago ha sido autorizado correctament
 
 ## 7. Envíos y entregas
 
-Los pedidos se envían a la dirección indicada en el formulario de compra. Por ahora, **M A A Y A N** envía a España. Antes de finalizar la compra se informa de los gastos de envío y del plazo de entrega previsto.
+Los pedidos se envían a la dirección indicada en el formulario de compra. Por ahora, **M A A Y A N** solo envía a España peninsular; no realiza envíos a Baleares, Canarias, Ceuta ni Melilla. Antes de finalizar la compra se informa de los gastos de envío y del plazo de entrega previsto.
 
-**Plazo.** El plazo de entrega es la suma del plazo de elaboración y el de transporte. Las Biblias estándar se envían en 1 día hábil y las personalizadas requieren 3 días hábiles de elaboración antes del envío. En cualquier caso, salvo que se pacte otro plazo, la entrega se realizará como máximo en 30 días naturales desde la celebración del contrato. Si **M A A Y A N** no cumple el plazo, el cliente podrá exigir la entrega en un plazo adicional adecuado y, si tampoco se cumple, resolver el contrato y recibir el reembolso de lo pagado.
+**Plazo.** Los pedidos se preparan y entregan al transportista en 1 día hábil. La entrega en España peninsular se estima en 2–3 días hábiles desde la compra, dependiendo del transportista. En cualquier caso, salvo que se pacte otro plazo, la entrega se realizará como máximo en 30 días naturales desde la celebración del contrato. Si **M A A Y A N** no cumple el plazo, el cliente podrá exigir la entrega en un plazo adicional adecuado y, si tampoco se cumple, resolver el contrato y recibir el reembolso de lo pagado.
 
 **Riesgo.** El riesgo de pérdida o deterioro del producto pasa al cliente cuando lo recibe. Recomendamos revisar el paquete al recibirlo y comunicar cuanto antes cualquier daño de transporte; esto no limita los derechos del cliente.
 

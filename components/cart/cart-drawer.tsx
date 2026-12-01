@@ -6,6 +6,9 @@ import Link from "next/link";
 import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { formatPrice } from "@/lib/money";
+import { CHECKOUT_CONFIG } from "@/consts/checkout";
+import { checkoutCartError } from "@/lib/checkout-client";
+import { getProductImage } from "@/lib/product-image";
 import {
 	AnimatePresence,
 	MotionConfig,
@@ -36,21 +39,27 @@ const itemVariants = {
 	exit: { opacity: 0, x: 16, transition: { duration: 0.15 } },
 };
 
-export function CartDrawer() {
+export function CartDrawer({ storefrontOpen }: { storefrontOpen: boolean }) {
 	const { isOpen } = useCart();
 
 	return (
 		<MotionConfig reducedMotion="user">
 			<AnimatePresence>
-				{isOpen && <CartPanel key="cart-panel" />}
+				{isOpen && (
+					<CartPanel
+						key="cart-panel"
+						storefrontOpen={storefrontOpen}
+					/>
+				)}
 			</AnimatePresence>
 		</MotionConfig>
 	);
 }
 
-function CartPanel() {
+function CartPanel({ storefrontOpen }: { storefrontOpen: boolean }) {
 	const { items, setIsOpen, updateQuantity, removeItem, subtotal, count } =
 		useCart();
+	const checkoutError = checkoutCartError(items);
 
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const isPresent = useIsPresent();
@@ -123,7 +132,7 @@ function CartPanel() {
 							Tu carrito está vacío.
 						</p>
 						<Link
-							href="/"
+							href={storefrontOpen ? "/products/origen" : "/"}
 							onClick={() => setIsOpen(false)}
 							className="type-button text-foreground underline-offset-4 hover:underline"
 						>
@@ -146,19 +155,27 @@ function CartPanel() {
 										variants={itemVariants}
 										className="border-border flex gap-4 border-b py-5 last:border-b-0"
 									>
-										<div className="border-border bg-parchment rounded-control relative h-24 w-20 shrink-0 overflow-hidden border">
+										<div className="rounded-control relative h-24 w-[72px] shrink-0 overflow-hidden">
 											<Image
-												src={item.product.image_paths[0] || "/placeholder.svg"}
-												alt={item.product.name}
+												src={
+													getProductImage(item.product) ?? "/placeholder.svg"
+												}
+												alt={
+													getProductImage(item.product) ? item.product.name : ""
+												}
 												fill
-												className="object-contain p-1"
-												sizes="80px"
+												className="object-cover"
+												sizes="72px"
 											/>
 										</div>
 										<div className="flex flex-1 flex-col">
 											<div className="flex justify-between gap-2">
 												<Link
-													href="/#biblia"
+													href={
+														storefrontOpen
+															? `/products/${encodeURIComponent(item.product.slug || "origen")}`
+															: "/"
+													}
 													onClick={() => setIsOpen(false)}
 													className="hover:text-muted-foreground font-serif text-lg leading-tight"
 												>
@@ -197,7 +214,14 @@ function CartPanel() {
 															updateQuantity(item.product.id, item.quantity + 1)
 														}
 														aria-label="Aumentar cantidad"
-														className="hover:bg-secondary rounded-pill grid size-10 place-items-center"
+														disabled={
+															item.quantity >=
+															Math.min(
+																item.product.stock,
+																CHECKOUT_CONFIG.maxQuantity
+															)
+														}
+														className="hover:bg-secondary rounded-pill grid size-10 place-items-center disabled:opacity-40"
 													>
 														<Plus className="h-3.5 w-3.5" />
 													</button>
@@ -229,20 +253,38 @@ function CartPanel() {
 							<p className="text-muted-foreground mt-1 text-xs">
 								Envío e impuestos calculados al finalizar la compra.
 							</p>
-							<button
-								type="button"
-								disabled
-								className="type-button bg-primary text-primary-foreground rounded-pill h-control mt-5 flex w-full cursor-not-allowed items-center justify-center opacity-60"
-							>
-								Pago próximamente
-							</button>
-							<Link
-								href="/cart"
-								onClick={() => setIsOpen(false)}
-								className="type-button border-border hover:bg-secondary text-foreground rounded-pill h-control mt-3 flex w-full items-center justify-center border"
-							>
-								Ver Carrito
-							</Link>
+							{!storefrontOpen ? (
+								<p
+									className="mt-5 text-sm"
+									role="status"
+								>
+									La tienda no está disponible en este momento.
+								</p>
+							) : checkoutError ? (
+								<p
+									className="mt-5 text-sm"
+									role="status"
+								>
+									{checkoutError}
+								</p>
+							) : (
+								<Link
+									href="/checkout"
+									onClick={() => setIsOpen(false)}
+									className="type-button bg-primary text-primary-foreground rounded-pill h-control mt-5 flex w-full items-center justify-center"
+								>
+									Finalizar compra
+								</Link>
+							)}
+							{storefrontOpen && (
+								<Link
+									href="/cart"
+									onClick={() => setIsOpen(false)}
+									className="type-button border-border hover:bg-secondary text-foreground rounded-pill h-control mt-3 flex w-full items-center justify-center border"
+								>
+									Ver Carrito
+								</Link>
+							)}
 						</motion.div>
 					</>
 				)}

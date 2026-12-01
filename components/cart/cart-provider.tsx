@@ -8,6 +8,7 @@ import {
 	type ReactNode,
 } from "react";
 import type { Product } from "@/lib/products";
+import { CHECKOUT_CONFIG } from "@/consts/checkout";
 
 export type CartItem = {
 	product: Product;
@@ -24,6 +25,7 @@ type CartContextValue = {
 	setIsOpen: (open: boolean) => void;
 	count: number;
 	subtotal: number;
+	hydrated: boolean;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -32,6 +34,41 @@ const CART_STORAGE_KEY = "maayan_cart_v2";
 
 function clampToStock(quantity: number, stock: number) {
 	return Math.min(quantity, stock);
+}
+
+export function addCartItem(
+	items: CartItem[],
+	product: Product,
+	quantity: number
+): CartItem[] {
+	if (!Number.isInteger(quantity) || quantity <= 0 || product.stock < 1)
+		return items;
+
+	const existing = items.find((item) => item.product.id === product.id);
+	if (existing) {
+		return items.map((item) =>
+			item.product.id === product.id
+				? {
+						...item,
+						product,
+						quantity: clampToStock(
+							Math.min(item.quantity + quantity, CHECKOUT_CONFIG.maxQuantity),
+							product.stock
+						),
+					}
+				: item
+		);
+	}
+	return [
+		...items,
+		{
+			product,
+			quantity: clampToStock(
+				Math.min(quantity, CHECKOUT_CONFIG.maxQuantity),
+				product.stock
+			),
+		},
+	];
 }
 
 function isCartItem(value: unknown): value is CartItem {
@@ -107,25 +144,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 		if (!Number.isInteger(quantity) || quantity <= 0) return;
 		if (product.stock < 1) return;
 
-		setItems((prev) => {
-			const existing = prev.find((i) => i.product.id === product.id);
-			if (existing) {
-				// Replace the stored snapshot so a stale price/stock is refreshed.
-				return prev.map((i) =>
-					i.product.id === product.id
-						? {
-								...i,
-								product,
-								quantity: clampToStock(i.quantity + quantity, product.stock),
-							}
-						: i
-				);
-			}
-			return [
-				...prev,
-				{ product, quantity: clampToStock(quantity, product.stock) },
-			];
-		});
+		setItems((prev) => addCartItem(prev, product, quantity));
 		setIsOpen(true);
 	}
 
@@ -134,6 +153,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 	}
 
 	function updateQuantity(id: string, quantity: number) {
+		if (!Number.isInteger(quantity)) return;
 		if (quantity <= 0) {
 			removeItem(id);
 			return;
@@ -142,7 +162,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 			prev.flatMap((item) => {
 				if (item.product.id !== id) return [item];
 
-				const nextQuantity = clampToStock(quantity, item.product.stock);
+				const nextQuantity = clampToStock(
+					Math.min(quantity, CHECKOUT_CONFIG.maxQuantity),
+					item.product.stock
+				);
 				return nextQuantity > 0 ? [{ ...item, quantity: nextQuantity }] : [];
 			})
 		);
@@ -178,6 +201,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 				setIsOpen,
 				count,
 				subtotal,
+				hydrated,
 			}}
 		>
 			{children}

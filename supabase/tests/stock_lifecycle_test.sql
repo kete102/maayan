@@ -153,24 +153,43 @@ select is(
   'expired reservation transitions to consumed'
 );
 
+-- Multi-item order with incomplete reservations.
+
 set local role service_role;
-select public.consume_reservation('20000000-0000-0000-0000-000000000006');
+
+select is(
+  public.consume_reservation(
+    '20000000-0000-0000-0000-000000000006'
+  ),
+  'pending_refund',
+  'multi-item order with missing reservations requires a refund'
+);
+
 reset role;
-select is(
-  (select stock from public.products where slug = 'lifecycle-a'),
-  1,
-  'multi-item order consumes stock for every available product'
+
+select ok(
+  (select stock from public.products
+   where slug = 'lifecycle-a') = 2
+  and
+  (select stock from public.products
+   where slug = 'lifecycle-b') = 4,
+  'incomplete reservations must not cause partial stock consumption'
 );
-select is(
-  (select stock from public.products where slug = 'lifecycle-b'),
-  2,
-  'multi-item order decrements the second product stock'
-);
-select is(
-  (select count(*)::integer from public.stock_reservations
-   where order_id = '20000000-0000-0000-0000-000000000006' and status = 'consumed'),
-  2,
-  'multi-item order creates consumed reservations for missing reservations'
+
+select ok(
+  (
+    select count(*)
+    from public.stock_reservations
+    where order_id = '20000000-0000-0000-0000-000000000006'
+  ) = 1
+  and exists (
+    select 1
+    from public.stock_reservations
+    where order_id = '20000000-0000-0000-0000-000000000006'
+      and status = 'active'
+      and quantity = 1
+  ),
+  'failed consumption preserves the existing reservation without creating new ones'
 );
 
 set local role service_role;
@@ -196,18 +215,39 @@ select is(
   'release retry is idempotent'
 );
 
+-- Late payment after explicit cancellation.
+
 set local role service_role;
-select public.consume_reservation('20000000-0000-0000-0000-000000000003');
-reset role;
-select is(
-  (select status from public.orders where id = '20000000-0000-0000-0000-000000000003'),
-  'paid',
-  'late successful payment can consume stock after release when available'
+
+select public.consume_reservation(
+  '20000000-0000-0000-0000-000000000003'
 );
+
+reset role;
+
 select is(
-  (select status from public.stock_reservations where order_id = '20000000-0000-0000-0000-000000000003'),
-  'consumed',
-  'late successful payment converts the released reservation to consumed'
+  (
+    select status
+    from public.orders
+    where id = '20000000-0000-0000-0000-000000000003'
+  ),
+  'pending_refund',
+  'late payment after cancellation requires a refund'
+);
+
+select ok(
+  (
+    select status
+    from public.stock_reservations
+    where order_id = '20000000-0000-0000-0000-000000000003'
+  ) = 'released'
+  and
+  (
+    select stock
+    from public.products
+    where slug = 'lifecycle-b'
+  ) = 4,
+  'late payment preserves released reservations and physical stock'
 );
 
 set local role service_role;
@@ -327,9 +367,14 @@ select public.reserve_stock(
 );
 reset role;
 select ok(
-  (select expires_at > now() + interval '19 minutes'
-   from public.stock_reservations where order_id = '20000000-0000-0000-0000-000000000009'),
-  'renewing an active reservation extends its expiry'
+  (
+    select
+      expires_at = now() + interval '1 minute'
+      and status = 'active'
+    from public.stock_reservations
+    where order_id = '20000000-0000-0000-0000-000000000009'
+  ),
+  'retrying an active reservation preserves its original expiry'
 );
 
 set local role service_role;

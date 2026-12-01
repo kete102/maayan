@@ -1,6 +1,6 @@
 # Política de privacidad
 
-**Última actualización:** 21 de noviembre de 2026
+**Última actualización:** 1 de diciembre de 2026
 
 ## 1. Responsable del tratamiento
 
@@ -72,15 +72,16 @@ No vendemos tus datos. Para prestar el servicio recurrimos a proveedores que acc
 
 - **Supabase:** almacenamiento y gestión de datos.
 - **Resend:** envío de correos electrónicos.
-- **Vercel:** alojamiento y funcionamiento del sitio web.
+- **Vercel:** alojamiento, funcionamiento y analítica del sitio web.
 - **Stripe:** procesamiento de pagos, cuando se habiliten las compras. Stripe puede tratar algunos datos como responsable independiente, por ejemplo para prevenir el fraude y cumplir sus obligaciones legales. Consulta su política de privacidad.
+- **Sendcloud:** consulta de opciones y costes de envío, para la que se facilita el código postal de destino.
 - **Empresas de transporte y mensajería:** para entregar tus pedidos, cuando se habiliten las compras.
 
 También podremos comunicar datos a las administraciones públicas, jueces y tribunales cuando exista una obligación legal.
 
 ## 7. Transferencias internacionales
 
-Algunos de nuestros proveedores (Supabase, Resend, Vercel y Stripe) pueden tratar datos fuera del Espacio Económico Europeo, en particular en Estados Unidos. En esos casos, la transferencia se ampara en alguna de estas garantías: la decisión de adecuación de la Comisión Europea (Marco de Privacidad de Datos UE-EE. UU., cuando el proveedor esté certificado) o las cláusulas contractuales tipo aprobadas por la Comisión Europea.
+Algunos de nuestros proveedores pueden tratar datos fuera del Espacio Económico Europeo, en particular en Estados Unidos. En esos casos, la transferencia se ampara en alguna de estas garantías: la decisión de adecuación de la Comisión Europea (Marco de Privacidad de Datos UE-EE. UU., cuando el proveedor esté certificado) o las cláusulas contractuales tipo aprobadas por la Comisión Europea.
 
 Puedes pedirnos más información sobre estas garantías escribiendo a _**<info@maayan.shop>**_.
 
@@ -106,13 +107,18 @@ Las compras en <https://maayan.shop> están reservadas a personas mayores de 18 
 
 Si detectamos que hemos recogido datos de un menor sin la autorización necesaria, los eliminaremos.
 
-## 10. Cookies y datos técnicos
+## 10. Cookies, almacenamiento y analítica
 
-Este sitio web no utiliza cookies ni tecnologías similares de seguimiento, ni propias ni de terceros, con fines de analítica, publicidad o personalización. Por eso no mostramos un banner de cookies.
+Utilizamos almacenamiento en tu navegador para funciones de la tienda:
 
-Al navegar por el sitio, nuestro proveedor de alojamiento puede registrar datos técnicos como tu dirección IP, la fecha y hora de acceso y el navegador utilizado. Los usamos para que el sitio funcione y sea seguro.
+- **Cookie `maayan_checkout`:** identifica de forma segura el navegador para gestionar y recuperar una compra. Se crea al iniciar una compra o al confirmar la recuperación por correo y tiene una duración de 7 días.
+- **Almacenamiento local:** conservamos el carrito y un identificador de intento de compra con una huella de los datos del pedido para permitir la recuperación y evitar reintentos inseguros. Estos datos permanecen en el navegador hasta que se eliminan mediante el flujo de compra o las opciones de almacenamiento del navegador. La huella puede considerarse un dato personal.
 
-Si en el futuro incorporamos cookies que no sean estrictamente necesarias, solo las instalaremos con tu consentimiento previo y actualizaremos esta política.
+Puedes eliminar las cookies y los datos almacenados desde la configuración de tu navegador. Si lo haces, podrías perder el carrito o la posibilidad de recuperar una compra desde ese navegador.
+
+En producción utilizamos **Vercel Web Analytics** para obtener estadísticas agregadas de uso. Según Vercel, esta herramienta no utiliza cookies y emplea un identificador temporal derivado de la solicitud, que se descarta después de 24 horas. Puede registrar datos como la página visitada, el sitio de procedencia, la fecha, la ubicación aproximada y el navegador. La analítica excluye la página de recuperación de compras y elimina los parámetros y fragmentos de las URL de los eventos enviados.
+
+Al navegar por el sitio, nuestro proveedor de alojamiento también puede registrar datos técnicos como tu dirección IP, la fecha y hora de acceso y el navegador utilizado. Los usamos para que el sitio funcione y sea seguro. Al finalizar una compra, el pago se realiza en la página de Stripe, donde se aplican sus propias políticas de privacidad y cookies.
 
 ## 11. Seguridad y decisiones automatizadas
 

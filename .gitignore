@@ -24,3 +24,6 @@ skills-lock.json
 # Supabase Studio local snippets
 supabase/snippets/*
 
+# Test coverage
+/coverage/
+.vercel

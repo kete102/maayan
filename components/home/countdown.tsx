@@ -46,7 +46,7 @@ export function Countdown({ className }: { className?: string }) {
 	if (timeLeft === null) {
 		return (
 			<p className={cn("type-overline text-foreground", className)}>
-				Ya disponible
+				Próximamente
 			</p>
 		);
 	}

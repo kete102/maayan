@@ -5,9 +5,23 @@ import Link from "next/link";
 import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { formatPrice } from "@/lib/money";
+import { CHECKOUT_CONFIG } from "@/consts/checkout";
+import { checkoutCartError } from "@/lib/checkout-client";
+import { getProductImage } from "@/lib/product-image";
 
 export function CartPageClient() {
-	const { items, updateQuantity, removeItem, subtotal } = useCart();
+	const { items, updateQuantity, removeItem, subtotal, hydrated } = useCart();
+	const checkoutError = checkoutCartError(items);
+
+	if (!hydrated)
+		return (
+			<p
+				className="p-8"
+				role="status"
+			>
+				Cargando carrito…
+			</p>
+		);
 
 	if (items.length === 0) {
 		return (
@@ -18,7 +32,7 @@ export function CartPageClient() {
 					camino, descansará aquí.
 				</p>
 				<Link
-					href="/"
+					href="/products/origen"
 					className="type-button bg-primary text-primary-foreground rounded-pill px-8 py-4 transition-opacity hover:opacity-90"
 				>
 					Explorar Biblias
@@ -38,14 +52,15 @@ export function CartPageClient() {
 							className="flex gap-5 py-6"
 						>
 							<Link
-								href="/#biblia"
-								className="border-border bg-parchment rounded-control relative h-32 w-24 shrink-0 overflow-hidden border"
+								href={`/products/${encodeURIComponent(item.product.slug || "origen")}`}
+								aria-label={`Ver ${item.product.name}`}
+								className="rounded-control relative h-32 w-24 shrink-0 overflow-hidden"
 							>
 								<Image
-									src={item.product.image_paths[0] || "/placeholder.svg"}
-									alt={item.product.name}
+									src={getProductImage(item.product) ?? "/placeholder.svg"}
+									alt={getProductImage(item.product) ? item.product.name : ""}
 									fill
-									className="object-contain p-1.5"
+									className="object-cover"
 									sizes="96px"
 								/>
 							</Link>
@@ -53,7 +68,7 @@ export function CartPageClient() {
 								<div className="flex items-start justify-between gap-3">
 									<div>
 										<Link
-											href="/#biblia"
+											href={`/products/${encodeURIComponent(item.product.slug || "origen")}`}
 											className="type-h3 hover:text-muted-foreground"
 										>
 											{item.product.name}
@@ -66,7 +81,7 @@ export function CartPageClient() {
 										type="button"
 										onClick={() => removeItem(item.product.id)}
 										aria-label="Eliminar artículo"
-										className="text-muted-foreground hover:text-foreground"
+										className="text-muted-foreground hover:text-foreground grid size-10 shrink-0 place-items-center"
 									>
 										<X className="h-5 w-5" />
 									</button>
@@ -92,7 +107,14 @@ export function CartPageClient() {
 												updateQuantity(item.product.id, item.quantity + 1)
 											}
 											aria-label="Aumentar cantidad"
-											className="hover:bg-secondary px-2.5 py-2"
+											disabled={
+												item.quantity >=
+												Math.min(
+													item.product.stock,
+													CHECKOUT_CONFIG.maxQuantity
+												)
+											}
+											className="hover:bg-secondary px-2.5 py-2 disabled:opacity-40"
 										>
 											<Plus className="h-3.5 w-3.5" />
 										</button>
@@ -117,13 +139,21 @@ export function CartPageClient() {
 					<p className="text-foreground mt-4 text-xs">
 						El envío y los impuestos se calcularán al preparar el pago.
 					</p>
-					<button
-						type="button"
-						disabled
-						className="type-button bg-primary text-primary-foreground rounded-pill mt-8 flex w-full cursor-not-allowed items-center justify-center py-4 opacity-60"
-					>
-						Pago próximamente
-					</button>
+					{checkoutError ? (
+						<p
+							className="mt-8 text-sm"
+							role="status"
+						>
+							{checkoutError}
+						</p>
+					) : (
+						<Link
+							href="/checkout"
+							className="type-button bg-primary text-primary-foreground rounded-pill mt-8 flex w-full items-center justify-center py-4"
+						>
+							Finalizar compra
+						</Link>
+					)}
 					<Link
 						href="/"
 						className="text-foreground mt-3 flex w-full items-center justify-center py-2 font-sans text-sm underline-offset-4 hover:underline"

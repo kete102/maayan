@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { ProductImageCarousel } from "@/components/home/product-image-carousel";
 import { formatPrice } from "@/lib/money";
 import { getProductImages } from "@/lib/product-image";
 import type { Product } from "@/lib/products";
@@ -22,34 +22,10 @@ export function StorefrontProduct({ product }: { product: Product | null }) {
 			id={product?.slug}
 			className="mx-auto grid max-w-6xl gap-10 px-6 py-24 md:grid-cols-2 md:items-start md:gap-16"
 		>
-			<div className="grid gap-4">
-				{images.length ? (
-					images.map((image, index) => (
-						<div
-							key={`${image}-${index}`}
-							className="border-border bg-card rounded-surface relative flex aspect-square items-center justify-center overflow-hidden border"
-						>
-							<Image
-								src={image}
-								alt={
-									images.length > 1
-										? `${product?.name} — ${index + 1}`
-										: (product?.name ?? "")
-								}
-								fill
-								sizes="(min-width: 768px) 50vw, 100vw"
-								className="object-contain p-6"
-							/>
-						</div>
-					))
-				) : (
-					<div className="border-border bg-card rounded-surface relative flex aspect-square items-center justify-center overflow-hidden border">
-						<p className="text-muted-foreground text-sm">
-							Imagen del producto pendiente
-						</p>
-					</div>
-				)}
-			</div>
+			<ProductImageCarousel
+				images={images}
+				productName={product?.name ?? "Origen"}
+			/>
 			<div>
 				<p className="type-overline text-muted-foreground">M A A Y A N</p>
 				<h1 className="type-h2 mt-4">{product?.name ?? "Origen"}</h1>

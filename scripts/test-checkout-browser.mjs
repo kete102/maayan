@@ -167,6 +167,42 @@ async function waitFor(session, predicate) {
 	);
 }
 
+async function waitForImage(session, selector) {
+	return cdp.evaluate(
+		session,
+		`new Promise((resolve, reject) => {
+			const image = document.querySelector(${JSON.stringify(selector)});
+			if (!image) return reject(new Error("Image not found"));
+			const timer = setTimeout(() => reject(new Error("Image load timed out")), 15000);
+			const finish = () => {
+				clearTimeout(timer);
+				image.removeEventListener("load", finish);
+				image.removeEventListener("error", finish);
+				if (image.naturalWidth > 0) resolve(true);
+				else reject(new Error("Image failed to load"));
+			};
+			if (image.complete) return finish();
+			image.addEventListener("load", finish, { once: true });
+			image.addEventListener("error", finish, { once: true });
+		})`
+	);
+}
+
+async function assertImageFillsFrame(session, selector) {
+	const image = await cdp.evaluate(
+		session,
+		`(() => {
+			const image = document.querySelector(${JSON.stringify(selector)});
+			const style = getComputedStyle(image);
+			const bounds = image.getBoundingClientRect();
+			return { fit: style.objectFit, padding: style.padding, width: bounds.width, height: bounds.height };
+		})()`
+	);
+	assert.equal(image.fit, "cover");
+	assert.equal(image.padding, "0px");
+	assert.ok(Math.abs(image.width / image.height - 0.75) < 0.01);
+}
+
 async function navigate(session, path) {
 	await cdp.call("Page.navigate", { url: origin + path }, session);
 	await waitFor(
@@ -477,6 +513,62 @@ async function testLocalStorefront() {
 		false,
 		"The known provisional product photo must not be presented as the real edition"
 	);
+	const hasCarousel = await cdp.evaluate(
+		page,
+		'Boolean(document.querySelector(\'[aria-roledescription="carrusel"] button[aria-label="Imagen siguiente"]\'))'
+	);
+	if (hasCarousel) {
+		await cdp.call(
+			"Emulation.setDeviceMetricsOverride",
+			{ width: 375, height: 812, deviceScaleFactor: 1, mobile: true },
+			page
+		);
+		await waitForImage(page, '[aria-roledescription="carrusel"] img');
+		const firstImage = await cdp.evaluate(
+			page,
+			'document.querySelector(\'[aria-roledescription="carrusel"] img\').getAttribute("src")'
+		);
+		await cdp.evaluate(
+			page,
+			"document.querySelector('button[aria-label=\"Imagen siguiente\"]').click()"
+		);
+		await waitFor(
+			page,
+			`document.querySelector('[aria-roledescription="carrusel"] img')?.getAttribute("src") !== ${JSON.stringify(firstImage)}`
+		);
+		await waitForImage(page, '[aria-roledescription="carrusel"] img');
+		assert.match(
+			await cdp.evaluate(
+				page,
+				'document.querySelector(\'[aria-roledescription="carrusel"] [aria-live="polite"]\')?.textContent'
+			),
+			/^Imagen 2 de \d+$/
+		);
+		await cdp.evaluate(
+			page,
+			"document.querySelector('button[aria-label=\"Imagen anterior\"]').click()"
+		);
+		await waitFor(
+			page,
+			`document.querySelector('[aria-roledescription="carrusel"] img')?.getAttribute("src") === ${JSON.stringify(firstImage)}`
+		);
+		const carouselDimensions = await cdp.evaluate(
+			page,
+			`(() => {
+				const carousel = document.querySelector('[aria-roledescription="carrusel"]');
+				const image = carousel.querySelector('img').getBoundingClientRect();
+				const next = carousel.querySelector('button[aria-label="Imagen siguiente"]').getBoundingClientRect();
+				return { imageWidth: image.width, viewport: innerWidth, content: document.documentElement.scrollWidth, buttonWidth: next.width, buttonHeight: next.height };
+			})()`
+		);
+		assert.ok(carouselDimensions.imageWidth > 0);
+		assert.ok(carouselDimensions.content <= carouselDimensions.viewport);
+		assert.ok(
+			carouselDimensions.buttonWidth >= 40 &&
+				carouselDimensions.buttonHeight >= 40
+		);
+		await cdp.call("Emulation.clearDeviceMetricsOverride", {}, page);
+	}
 	await cdp.evaluate(
 		page,
 		'Array.from(document.querySelectorAll("button")).find((button) => button.textContent.includes("Añadir al carrito")).click()'
@@ -485,6 +577,21 @@ async function testLocalStorefront() {
 		page,
 		'document.querySelector(\'[role="dialog"][aria-label="Carrito de compras"]\')'
 	);
+	if (hasCarousel) {
+		await waitForImage(
+			page,
+			'[role="dialog"][aria-label="Carrito de compras"] img'
+		);
+		await assertImageFillsFrame(
+			page,
+			'[role="dialog"][aria-label="Carrito de compras"] img'
+		);
+		const image = await cdp.evaluate(
+			page,
+			'document.querySelector(\'[role="dialog"][aria-label="Carrito de compras"] img\').getAttribute("src")'
+		);
+		assert.notEqual(image, "/placeholder.svg");
+	}
 	const cart = await cdp.evaluate(
 		page,
 		'JSON.parse(localStorage.getItem("maayan_cart_v2"))'
@@ -492,6 +599,26 @@ async function testLocalStorefront() {
 	assert.equal(cart.length, 1);
 	assert.equal(cart[0].product.slug, "origen");
 	assert.equal(cart[0].quantity, 1);
+	if (hasCarousel) {
+		const image = await cdp.evaluate(
+			page,
+			'document.querySelector(\'[role="dialog"][aria-label="Carrito de compras"] img\').getAttribute("src")'
+		);
+		assert.equal(decodeURIComponent(image), cart[0].product.image_paths[0]);
+		await cdp.call("Page.navigate", { url: `${origin}/cart` }, page);
+		await waitFor(page, "document.querySelector('img[alt=\"Origen\"]')");
+		await waitForImage(page, 'img[alt="Origen"]');
+		await assertImageFillsFrame(page, 'img[alt="Origen"]');
+		assert.equal(
+			decodeURIComponent(
+				await cdp.evaluate(
+					page,
+					'document.querySelector(\'img[alt="Origen"]\').getAttribute("src")'
+				)
+			),
+			cart[0].product.image_paths[0]
+		);
+	}
 	await cdp.call("Page.navigate", { url: `${origin}/waitlist` }, page);
 	await waitFor(
 		page,

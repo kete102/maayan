@@ -53,13 +53,13 @@ export function CartPageClient() {
 						>
 							<Link
 								href={`/products/${encodeURIComponent(item.product.slug || "origen")}`}
-								className="border-border bg-parchment rounded-control relative h-32 w-24 shrink-0 overflow-hidden border"
+								className="rounded-control relative h-32 w-24 shrink-0 overflow-hidden"
 							>
 								<Image
 									src={getProductImage(item.product) ?? "/placeholder.svg"}
 									alt={getProductImage(item.product) ? item.product.name : ""}
 									fill
-									className="object-contain p-1.5"
+									className="object-cover"
 									sizes="96px"
 								/>
 							</Link>

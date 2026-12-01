@@ -42,4 +42,37 @@ describe("cart drawer storefront gate", () => {
 		expect(open).toContain('href="/checkout"');
 		expect(open).toContain('href="/products/origen"');
 	});
+
+	it("shows the first product photo in the cart", () => {
+		mocks.useCart.mockReturnValue({
+			isOpen: true,
+			items: [
+				{
+					quantity: 1,
+					product: {
+						id: "1",
+						slug: "origen",
+						name: "Origen",
+						short_description: "Biblia",
+						image_paths: ["/first.png", "/second.png"],
+						stock: 1,
+						price_cents: 3300,
+					},
+				},
+			],
+			count: 1,
+			subtotal: 3300,
+			setIsOpen: vi.fn(),
+			updateQuantity: vi.fn(),
+			removeItem: vi.fn(),
+		});
+		const html = renderToStaticMarkup(
+			createElement(CartDrawer, { storefrontOpen: true })
+		);
+		expect(html).toContain("%2Ffirst.png");
+		expect(html).not.toContain("%2Fsecond.png");
+		expect(html).not.toContain("%2Fplaceholder.svg");
+		expect(html).toContain('class="object-cover"');
+		expect(html).not.toContain("bg-parchment");
+	});
 });

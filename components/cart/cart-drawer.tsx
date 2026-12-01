@@ -155,7 +155,7 @@ function CartPanel({ storefrontOpen }: { storefrontOpen: boolean }) {
 										variants={itemVariants}
 										className="border-border flex gap-4 border-b py-5 last:border-b-0"
 									>
-										<div className="border-border bg-parchment rounded-control relative h-24 w-20 shrink-0 overflow-hidden border">
+										<div className="rounded-control relative h-24 w-[72px] shrink-0 overflow-hidden">
 											<Image
 												src={
 													getProductImage(item.product) ?? "/placeholder.svg"
@@ -164,8 +164,8 @@ function CartPanel({ storefrontOpen }: { storefrontOpen: boolean }) {
 													getProductImage(item.product) ? item.product.name : ""
 												}
 												fill
-												className="object-contain p-1"
-												sizes="80px"
+												className="object-cover"
+												sizes="72px"
 											/>
 										</div>
 										<div className="flex flex-1 flex-col">

@@ -75,7 +75,10 @@ describe("storefront product", () => {
 		expect(html).toContain("NVI");
 		expect(html).not.toContain("Invalid");
 		expect(html).toContain("%2Fimages%2Ffirst.jpg");
-		expect(html).toContain("%2Fimages%2Fsecond.jpg");
+		expect(html).not.toContain("%2Fimages%2Fsecond.jpg");
+		expect(html).toContain("Imagen siguiente");
+		expect(html).toContain("Imagen anterior");
+		expect(html).toContain("Imagen 1 de 2");
 		expect(html).not.toContain("/images/bible-navy-leather.png");
 	});
 });

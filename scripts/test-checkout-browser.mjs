@@ -7,16 +7,27 @@ import assert from "node:assert/strict";
 import process from "node:process";
 
 const root = process.cwd();
+const existingOrigin = process.env.CHECKOUT_BROWSER_TEST_ORIGIN;
+if (
+	existingOrigin &&
+	!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(existingOrigin)
+) {
+	throw new Error(
+		"An existing browser-test server must use a local HTTP origin"
+	);
+}
 const profile = await mkdtemp("/tmp/opencode/maayan-browser-");
-const port = await new Promise((resolve, reject) => {
-	const listener = createServer();
-	listener.once("error", reject);
-	listener.listen(0, "127.0.0.1", () => {
-		const address = listener.address();
-		listener.close(() => resolve(address.port));
-	});
-});
-const origin = `http://127.0.0.1:${port}`;
+const port = existingOrigin
+	? null
+	: await new Promise((resolve, reject) => {
+			const listener = createServer();
+			listener.once("error", reject);
+			listener.listen(0, "127.0.0.1", () => {
+				const address = listener.address();
+				listener.close(() => resolve(address.port));
+			});
+		});
+const origin = existingOrigin ?? `http://127.0.0.1:${port}`;
 const fixtureId = "00000000-0000-4000-8000-000000000001";
 const productId = "00000000-0000-4000-8000-000000000002";
 let server;
@@ -94,9 +105,13 @@ const browserSetup = `(() => {
 		if (!url.pathname.startsWith("/api/")) return nativeFetch(input, init);
 		const data = init.body ? JSON.parse(init.body) : {};
 		const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-		if (url.pathname === "/api/shipping/quote") return json({ pricing: { totalPriceCents: 472 } });
+		if (url.pathname === "/api/shipping/quote") {
+			if (localStorage.getItem("browser_test_quote_fail") === "1") return json({ error: "Unavailable" }, 503);
+			return json({ pricing: { totalPriceCents: 472 } });
+		}
 		if (url.pathname === "/api/checkout/initialize") return new Response(null, { status: 204 });
 		if (url.pathname === "/api/checkout") {
+			if (data.discountCode === "INVALID") return json({ code: "INVALID_DISCOUNT_CODE", error: "El código de descuento no es válido." }, 422);
 			const calls = JSON.parse(localStorage.getItem("browser_test_calls") || "[]");
 			calls.push(data.checkoutAttemptId);
 			localStorage.setItem("browser_test_calls", JSON.stringify(calls));
@@ -106,6 +121,10 @@ const browserSetup = `(() => {
 		if (url.pathname === "/api/checkout/recovery-email/redeem") {
 			localStorage.setItem("browser_test_redeemed", "yes");
 			return json({ checkoutAttemptId: "${fixtureId}" });
+		}
+		if (url.pathname === "/api/checkout/recovery-email") {
+			if (localStorage.getItem("browser_test_email_fail") === "1") return json({ error: "Unavailable" }, 503);
+			return json({ ok: true }, 202);
 		}
 		if (url.pathname === "/api/checkout/recover") return json({ state: "open", checkoutUrl: "https://checkout.stripe.com/c/pay/test" });
 		throw new Error("Unmocked API request: " + url.pathname);
@@ -181,34 +200,292 @@ async function fillForm(session) {
 	);
 }
 
-try {
-	server = spawn(
-		process.execPath,
-		[
-			"node_modules/next/dist/bin/next",
-			"start",
-			"-H",
-			"127.0.0.1",
-			"-p",
-			String(port),
-		],
-		{
-			cwd: root,
-			env: {
-				...process.env,
-				APP_URL: origin,
-				NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:1",
-				SUPABASE_SECRET_KEY: "",
-				STRIPE_SECRET_KEY: "",
-				RESEND_API_KEY: "",
-				SENDCLOUD_API_KEY: "",
-				CHECKOUT_ENABLED: "false",
-				CHECKOUT_RECOVERY_EMAIL_ENABLED: "false",
-			},
-			stdio: ["ignore", "pipe", "pipe"],
-		}
+async function setInput(session, name, value) {
+	await cdp.evaluate(
+		session,
+		`(() => {
+			const input = document.querySelector('input[name="' + ${JSON.stringify(name)} + '"]');
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ${JSON.stringify(value)});
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+			input.dispatchEvent(new Event("change", { bubbles: true }));
+		})()`
 	);
-	await readyOutput(server, /Ready in/, "Next server");
+}
+
+async function testMobileCheckout() {
+	const context = await cdp.call("Target.createBrowserContext");
+	const mobile = await newPage(context.browserContextId);
+	await cdp.call(
+		"Emulation.setDeviceMetricsOverride",
+		{ width: 320, height: 800, deviceScaleFactor: 1, mobile: true },
+		mobile
+	);
+	await navigate(mobile, "/checkout");
+	await cdp.evaluate(
+		mobile,
+		`localStorage.setItem("maayan_cart_v2", JSON.stringify([{ product: { id: "${productId}", name: "Biblia de prueba", short_description: "Edición", price_cents: 3300, stock: 5, image_paths: [] }, quantity: 1 }])); localStorage.setItem("browser_test_quote_fail", "1"); location.reload();`
+	);
+	await waitFor(mobile, 'document.querySelector("form input[name=firstName]")');
+
+	for (const width of [320, 375, 390, 768]) {
+		await cdp.call(
+			"Emulation.setDeviceMetricsOverride",
+			{ width, height: 800, deviceScaleFactor: 1, mobile: true },
+			mobile
+		);
+		const dimensions = await cdp.evaluate(
+			mobile,
+			`({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth })`
+		);
+		assert.ok(
+			dimensions.content <= dimensions.viewport,
+			`Horizontal overflow at ${width}px: ${JSON.stringify(dimensions)}`
+		);
+	}
+	await cdp.call(
+		"Emulation.setDeviceMetricsOverride",
+		{ width: 320, height: 800, deviceScaleFactor: 1, mobile: true },
+		mobile
+	);
+	const unlabeled = await cdp.evaluate(
+		mobile,
+		`Array.from(document.querySelectorAll("form input, form select, form textarea")).filter((element) => !element.labels?.length && !element.getAttribute("aria-label") && !element.getAttribute("aria-labelledby")).map((element) => element.name || element.type)`
+	);
+	assert.deepEqual(
+		unlabeled,
+		[],
+		"Checkout controls require accessible labels"
+	);
+	await cdp.call("Accessibility.enable", {}, mobile);
+	const tree = await cdp.call("Accessibility.getFullAXTree", {}, mobile);
+	const names = tree.nodes
+		.filter((node) => !node.ignored)
+		.map((node) => node.name?.value)
+		.filter(Boolean);
+	for (const name of [
+		"Nombre",
+		"Apellidos",
+		"Correo electrónico",
+		"Teléfono",
+		"Dirección",
+		"Código postal",
+		"Localidad",
+		"Provincia",
+		"Continuar al pago",
+	]) {
+		assert.ok(names.includes(name), `Missing accessible name: ${name}`);
+	}
+
+	await cdp.call("Page.bringToFront", {}, mobile);
+	await cdp.evaluate(
+		mobile,
+		'document.querySelector("input[name=firstName]").focus()'
+	);
+	const reached = [];
+	for (let i = 0; i < 10; i++) {
+		await cdp.call(
+			"Input.dispatchKeyEvent",
+			{ type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 },
+			mobile
+		);
+		await cdp.call(
+			"Input.dispatchKeyEvent",
+			{ type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 },
+			mobile
+		);
+		if (i === 0) {
+			const focusStyle = await cdp.evaluate(
+				mobile,
+				`(() => { const style = getComputedStyle(document.activeElement); return { outline: style.outlineStyle, width: style.outlineWidth, shadow: style.boxShadow }; })()`
+			);
+			assert.ok(
+				(focusStyle.outline !== "none" && parseFloat(focusStyle.width) > 0) ||
+					focusStyle.shadow !== "none",
+				"Keyboard focus must remain visible"
+			);
+		}
+		reached.push(
+			await cdp.evaluate(
+				mobile,
+				"document.activeElement?.getAttribute('name') ?? ''"
+			)
+		);
+	}
+	for (const name of [
+		"lastName",
+		"email",
+		"phone",
+		"addressLine1",
+		"postalCode",
+		"city",
+		"province",
+	])
+		assert.ok(reached.includes(name), `Keyboard navigation skipped ${name}`);
+
+	await setInput(mobile, "postalCode", "07001");
+	await waitFor(
+		mobile,
+		'document.querySelector("input[name=postalCode]")?.getAttribute("aria-invalid") === "true"'
+	);
+	const postalError = await cdp.evaluate(
+		mobile,
+		`(() => { const input = document.querySelector('input[name="postalCode"]'); const error = document.getElementById(input.getAttribute('aria-describedby')); return { text: error?.textContent, role: error?.getAttribute('role') }; })()`
+	);
+	assert.equal(postalError.role, "status");
+	assert.match(postalError.text, /España peninsular/);
+	await setInput(mobile, "postalCode", "28001");
+	await waitFor(
+		mobile,
+		'document.body && document.body.innerText.includes("No hemos podido calcular el envío")'
+	);
+	assert.equal(
+		await cdp.evaluate(
+			mobile,
+			'document.querySelector("form button[type=submit]").disabled'
+		),
+		true
+	);
+	await cdp.evaluate(
+		mobile,
+		'localStorage.setItem("browser_test_quote_fail", "0"); Array.from(document.querySelectorAll("button")).find((button) => button.textContent.includes("Volver a calcular")).click()'
+	);
+	await waitFor(
+		mobile,
+		'document.querySelector("form button[type=submit]") && !document.querySelector("form button[type=submit]").disabled'
+	);
+	const buttonContrast = await cdp.evaluate(
+		mobile,
+		`(() => {
+		const style = getComputedStyle(document.querySelector('form button[type="submit"]'));
+		const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1; const ctx = canvas.getContext('2d');
+		const read = (color) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3).map((value) => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); };
+		const luminance = (rgb) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+		const a = luminance(read(style.color)), b = luminance(read(style.backgroundColor));
+		return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+	})()`
+	);
+	assert.ok(
+		buttonContrast >= 4.5,
+		`Checkout button contrast is too low: ${buttonContrast}`
+	);
+	await fillForm(mobile);
+	await setInput(mobile, "discountCode", "INVALID");
+	await cdp.evaluate(mobile, 'document.querySelector("form").requestSubmit()');
+	await waitFor(
+		mobile,
+		'document.querySelector("[role=alert]")?.textContent.includes("código de descuento")'
+	);
+	assert.equal(
+		await cdp.evaluate(
+			mobile,
+			'localStorage.getItem("maayan_checkout_attempt_v1")'
+		),
+		null,
+		"A definitive discount rejection should not lock the cart"
+	);
+
+	const recovery = await newPage(context.browserContextId);
+	await cdp.call(
+		"Emulation.setDeviceMetricsOverride",
+		{ width: 320, height: 800, deviceScaleFactor: 1, mobile: true },
+		recovery
+	);
+	await navigate(recovery, "/checkout/recover");
+	await waitFor(recovery, 'document.querySelector("form input[name=email]")');
+	const recoveryDimensions = await cdp.evaluate(
+		recovery,
+		`({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth })`
+	);
+	assert.ok(
+		recoveryDimensions.content <= recoveryDimensions.viewport,
+		`Recovery page overflows: ${JSON.stringify(recoveryDimensions)}`
+	);
+	const emailLabel = await cdp.evaluate(
+		recovery,
+		`Array.from(document.querySelector('input[name="email"]').labels ?? []).map((label) => label.textContent.trim())`
+	);
+	assert.ok(
+		emailLabel.includes("Correo electrónico"),
+		"Recovery email requires an accessible label"
+	);
+	await setInput(recovery, "email", "ana@example.test");
+	await cdp.evaluate(
+		recovery,
+		'localStorage.setItem("browser_test_email_fail", "1"); document.querySelector("form").requestSubmit()'
+	);
+	await waitFor(
+		recovery,
+		'document.querySelector("[role=alert]")?.textContent.includes("No se puede solicitar")'
+	);
+	await cdp.evaluate(
+		recovery,
+		'localStorage.setItem("browser_test_email_fail", "0"); document.querySelector("form").requestSubmit()'
+	);
+	await waitFor(
+		recovery,
+		'document.querySelector("[role=status]")?.textContent.includes("revisa tu correo")'
+	);
+
+	const cart = await newPage(context.browserContextId);
+	await cdp.call(
+		"Emulation.setDeviceMetricsOverride",
+		{ width: 320, height: 800, deviceScaleFactor: 1, mobile: true },
+		cart
+	);
+	await navigate(cart, "/cart");
+	await waitFor(
+		cart,
+		`document.querySelector('button[aria-label="Eliminar artículo"]')`
+	);
+	const cartDimensions = await cdp.evaluate(
+		cart,
+		`({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, targets: Object.fromEntries(["Eliminar artículo", "Disminuir cantidad", "Aumentar cantidad"].map((name) => { const box = document.querySelector('button[aria-label="' + name + '"]').getBoundingClientRect(); return [name, { width: box.width, height: box.height }]; })) })`
+	);
+	assert.ok(
+		cartDimensions.content <= cartDimensions.viewport,
+		`Cart page overflows: ${JSON.stringify(cartDimensions)}`
+	);
+	for (const [name, target] of Object.entries(cartDimensions.targets)) {
+		assert.ok(
+			target.width >= 24 && target.height >= 24,
+			`Cart target ${name} is too small: ${JSON.stringify(target)}`
+		);
+	}
+	await cdp.call("Target.disposeBrowserContext", {
+		browserContextId: context.browserContextId,
+	});
+}
+
+try {
+	if (!existingOrigin) {
+		server = spawn(
+			process.execPath,
+			[
+				"node_modules/next/dist/bin/next",
+				"start",
+				"-H",
+				"127.0.0.1",
+				"-p",
+				String(port),
+			],
+			{
+				cwd: root,
+				env: {
+					...process.env,
+					APP_URL: origin,
+					NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:1",
+					SUPABASE_SECRET_KEY: "",
+					STRIPE_SECRET_KEY: "",
+					RESEND_API_KEY: "",
+					SENDCLOUD_API_KEY: "",
+					CHECKOUT_ENABLED: "false",
+					CHECKOUT_RECOVERY_EMAIL_ENABLED: "false",
+				},
+				stdio: ["ignore", "pipe", "pipe"],
+			}
+		);
+		await readyOutput(server, /Ready in/, "Next server");
+	}
 	chrome = spawn(
 		"google-chrome",
 		[
@@ -321,8 +598,9 @@ try {
 		emailPage,
 		'document.body && document.body.innerText.includes("Continuar el pago en Stripe")'
 	);
+	await testMobileCheckout();
 	console.log(
-		"PASS: Two real browser tabs reuse one attempt; email recovery requires confirmation and restores the purchase in a separate browser context. APIs were mocked."
+		"PASS: Two tabs reuse one attempt; recovery requires confirmation; mobile layouts, labels, keyboard focus, button contrast, touch targets and shipping and discount errors were checked. APIs were mocked."
 	);
 } finally {
 	cdp?.socket.close();

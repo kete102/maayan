@@ -79,7 +79,7 @@ export function CartPageClient() {
 										type="button"
 										onClick={() => removeItem(item.product.id)}
 										aria-label="Eliminar artículo"
-										className="text-muted-foreground hover:text-foreground"
+										className="text-muted-foreground hover:text-foreground grid size-10 shrink-0 place-items-center"
 									>
 										<X className="h-5 w-5" />
 									</button>

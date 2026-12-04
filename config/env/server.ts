@@ -1,0 +1,114 @@
+import "server-only";
+
+import * as z from "zod";
+
+//Stripe
+const StripeApiEnvSchema = z.object({
+	stripeSecretKey: z
+		.string("Missing STRIPE_SECRET_KEY")
+		.trim()
+		.regex(/^(sk|rk)_(test|live)_.+$/, "Invalid Stripe secret key format"),
+});
+
+const StripeWebhookEnvSchema = z.object({
+	stripeWebhookSecret: z.string("Missing STRIPE_WEBHOOK_SECRET").trim().min(1),
+});
+
+const StripeCheckoutEnvSchema = z.object({
+	stripeWaitlistCouponID: z
+		.string("Missing STRIPE_WAITLIST_COUPON_ID")
+		.trim()
+		.min(1),
+});
+
+const StripeEnvSchema = z.object({
+	...StripeApiEnvSchema.shape,
+	...StripeWebhookEnvSchema.shape,
+	...StripeCheckoutEnvSchema.shape,
+});
+
+export type RawEnv<T extends z.ZodType> = Record<
+	keyof z.input<T>,
+	string | undefined
+>;
+
+export function getStripeApiEnv() {
+	const rawStripeEnv = {
+		stripeSecretKey: process.env.STRIPE_SECRET_KEY,
+	} satisfies RawEnv<typeof StripeApiEnvSchema>;
+
+	const result = StripeApiEnvSchema.parse(rawStripeEnv);
+
+	const livemode = result.stripeSecretKey.split("_")[1] === "live";
+
+	return {
+		...result,
+		livemode,
+	};
+}
+
+export function getStripeWebhookEnv() {
+	const rawStripeEnv = {
+		stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+	} satisfies RawEnv<typeof StripeWebhookEnvSchema>;
+
+	return StripeWebhookEnvSchema.parse(rawStripeEnv);
+}
+
+export function getStripeCheckoutEnv() {
+	const rawStripeEnv = {
+		stripeWaitlistCouponID: process.env.STRIPE_WAITLIST_COUPON_ID,
+	} satisfies RawEnv<typeof StripeCheckoutEnvSchema>;
+
+	return StripeCheckoutEnvSchema.parse(rawStripeEnv);
+}
+
+export function getStripeEnv() {
+	const rawStripeEnv = {
+		stripeSecretKey: process.env.STRIPE_SECRET_KEY,
+		stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+		stripeWaitlistCouponID: process.env.STRIPE_WAITLIST_COUPON_ID,
+	} satisfies RawEnv<typeof StripeEnvSchema>;
+
+	return StripeEnvSchema.parse(rawStripeEnv);
+}
+
+//Supabase
+const SupabaseApiEnvSchema = z.object({
+	supabaseSecretKey: z.string("Missing SUPABASE_SECRET_KEY").trim().min(1),
+});
+
+export function getSupabaseApiEnv() {
+	const rawSupabaseEnv = {
+		supabaseSecretKey: process.env.SUPABASE_SECRET_KEY,
+	} satisfies RawEnv<typeof SupabaseApiEnvSchema>;
+
+	return SupabaseApiEnvSchema.parse(rawSupabaseEnv);
+}
+
+//Upstash - Redis
+const UpstashRedisApiEnvSchema = z.object({
+	upstashRedisToken: z.string("Missing UPSTASH_REDIS_REST_TOKEN").trim().min(1),
+	upstashRedisRateLimitHashSecret: z.url("Missing RATE_LIMIT_HASH_SECRET"),
+});
+
+export function getUpstashRedisApiEnv() {
+	const rawUpstashEnv = {
+		upstashRedisToken: process.env.UPSTASH_REDIS_REST_TOKEN,
+		upstashRedisRateLimitHashSecret: process.env.RATE_LIMIT_HASH_SECRET,
+	} satisfies RawEnv<typeof UpstashRedisApiEnvSchema>;
+
+	return UpstashRedisApiEnvSchema.parse(rawUpstashEnv);
+}
+
+const UpstashRedisUrlEnvSchema = z.object({
+	upstashRedisUrl: z.url("Missing UPSTASH_REDIS_REST_URL"),
+});
+
+export function getUpstasRedisUrl() {
+	const rawUpstashEnv = {
+		upstashRedisUrl: process.env.UPSTASH_REDIS_REST_URL,
+	} satisfies RawEnv<typeof UpstashRedisUrlEnvSchema>;
+
+	return UpstashRedisUrlEnvSchema.parse(rawUpstashEnv);
+}

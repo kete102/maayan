@@ -164,3 +164,34 @@ export function getResendOrderNotificationEmailEnv() {
 		rawResendOrderNotificationEmailEnv
 	);
 }
+
+//Sendcloud
+const SendcloudApiEnvSchema = z.object({
+	sendlocudApiKey: z.string("Missing SENDCLOUD_API_KEY").trim().min(1),
+	sendcloudApiSecret: z.string("Missing SENDCLOUD_API_SECRET").trim().min(1),
+});
+
+export function getSencloudApiEnv() {
+	const rawSendcloudApiEnv = {
+		sendlocudApiKey: process.env.SENDCLOUD_API_KEY,
+		sendcloudApiSecret: process.env.SENDCLOUD_API_SECRET,
+	} satisfies RawEnv<typeof SendcloudApiEnvSchema>;
+
+	return SendcloudApiEnvSchema.parse(rawSendcloudApiEnv);
+}
+
+const SendcloudOriginPostalCodeEnvSchema = z.object({
+	sendlcoudOriginPostalCode: z
+		.string("Missing SENDCLOUD_ORIGIN_POSTAL_CODE")
+		.regex(/^\d{5}$/),
+});
+
+export function getSencloudOriginPostalCodeEnv() {
+	const rawSendcloudOriginPostalCodeEnv = {
+		sendlcoudOriginPostalCode: process.env.SENDCLOUD_ORIGIN_POSTAL_CODE,
+	} satisfies RawEnv<typeof SendcloudOriginPostalCodeEnvSchema>;
+
+	return SendcloudOriginPostalCodeEnvSchema.parse(
+		rawSendcloudOriginPostalCodeEnv
+	);
+}

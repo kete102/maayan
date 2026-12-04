@@ -34,13 +34,13 @@ export async function checkRateLimit(
 	try {
 		const secret = getUpstashRedisApiEnv().upstashRedisRateLimitHashSecret;
 
-		const { waitlistRateLimit, shippingRateLimit, checkoutRateLimit } =
+		const { getCheckoutRateLimit, getShippingRateLimit, getWaitlistRateLimit } =
 			await import("@/lib/rate-limit");
 
 		const limiters = {
-			waitlist: waitlistRateLimit,
-			shipping: shippingRateLimit,
-			checkout: checkoutRateLimit,
+			waitlist: getWaitlistRateLimit(),
+			shipping: getShippingRateLimit(),
+			checkout: getCheckoutRateLimit(),
 		};
 
 		const identifier = createHmac("sha256", secret).update(ip).digest("hex");

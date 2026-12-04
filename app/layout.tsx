@@ -1,15 +1,13 @@
-import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans } from "next/font/google";
-import "./globals.css";
+import { CartDrawer } from "@/components/cart/cart-drawer";
+import { CartProvider } from "@/components/cart/cart-provider";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteShell } from "@/components/site-shell";
-import { SiteAnalytics } from "@/components/site-analytics";
-import { CartProvider } from "@/components/cart/cart-provider";
-import { CartDrawer } from "@/components/cart/cart-drawer";
 import { StandaloneHeader } from "@/components/standalone-header";
 import { isStorefrontOpen } from "@/lib/storefront";
+import type { Metadata } from "next";
+import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import { connection } from "next/server";
-import { getAppEnv } from "@/config/env/server";
+import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
 	variable: "--font-cormorant",
@@ -62,7 +60,6 @@ export default async function RootLayout({
 					</SiteShell>
 					<CartDrawer storefrontOpen={storefrontOpen} />
 				</CartProvider>
-				{getAppEnv().env === "production" && <SiteAnalytics />}
 			</body>
 		</html>
 	);

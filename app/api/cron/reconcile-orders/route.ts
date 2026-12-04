@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { getCronEnv } from "@/config/env/server";
 import { NextResponse } from "next/server";
 import { reconcileCheckoutOrders } from "@/services/checkout-reconciliation";
 
@@ -6,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function authorized(request: Request): boolean {
-	const secret = process.env.CRON_SECRET;
+	const { cronSecret: secret } = getCronEnv();
 	const authorization = request.headers.get("authorization") ?? "";
 	if (!secret) return false;
 	const expected = Buffer.from(`Bearer ${secret}`);

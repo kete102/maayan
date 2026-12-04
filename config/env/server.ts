@@ -20,6 +20,18 @@ export function getAppEnv() {
 	return AppEnvSchema.parse(rawEnv);
 }
 
+const AppUrlEnvSchema = z.object({
+	appUrl: z.url("Invalid or missing APP_URL"),
+});
+
+export function getAppUrlEnv() {
+	const rawEnv = {
+		appUrl: process.env.APP_URL,
+	} satisfies RawEnv<typeof AppUrlEnvSchema>;
+
+	return AppUrlEnvSchema.parse(rawEnv);
+}
+
 //Stripe
 const StripeApiEnvSchema = z.object({
 	stripeSecretKey: z
@@ -102,13 +114,11 @@ export function getSupabaseApiEnv() {
 //Upstash - Redis
 const UpstashRedisApiEnvSchema = z.object({
 	upstashRedisToken: z.string("Missing UPSTASH_REDIS_REST_TOKEN").trim().min(1),
-	upstashRedisRateLimitHashSecret: z.url("Missing RATE_LIMIT_HASH_SECRET"),
 });
 
 export function getUpstashRedisApiEnv() {
 	const rawUpstashEnv = {
 		upstashRedisToken: process.env.UPSTASH_REDIS_REST_TOKEN,
-		upstashRedisRateLimitHashSecret: process.env.RATE_LIMIT_HASH_SECRET,
 	} satisfies RawEnv<typeof UpstashRedisApiEnvSchema>;
 
 	return UpstashRedisApiEnvSchema.parse(rawUpstashEnv);
@@ -157,8 +167,8 @@ const ResendOrderNotificationEmailEnvSchema = z.object({
 
 export function getResendOrderNotificationEmailEnv() {
 	const rawResendOrderNotificationEmailEnv = {
-		resendEmailFrom: process.env.ORDER_NOTIFICATION_EMAIL,
-	} satisfies RawEnv<typeof ResendEmailFromEnvSchema>;
+		resendOrderNotificationEmail: process.env.ORDER_NOTIFICATION_EMAIL,
+	} satisfies RawEnv<typeof ResendOrderNotificationEmailEnvSchema>;
 
 	return ResendOrderNotificationEmailEnvSchema.parse(
 		rawResendOrderNotificationEmailEnv
@@ -194,4 +204,57 @@ export function getSencloudOriginPostalCodeEnv() {
 	return SendcloudOriginPostalCodeEnvSchema.parse(
 		rawSendcloudOriginPostalCodeEnv
 	);
+}
+
+//Security
+const CronEnvSchema = z.object({
+	cronSecret: z.string().optional(),
+});
+
+export function getCronEnv() {
+	const rawEnv = {
+		cronSecret: process.env.CRON_SECRET,
+	} satisfies RawEnv<typeof CronEnvSchema>;
+
+	return CronEnvSchema.parse(rawEnv);
+}
+
+const RateLimitSecurityEnvSchema = z.object({
+	rateLimitHashSecret: z.string("Missing RATE_LIMIT_HASH_SECRET").min(1),
+});
+
+export function getRateLimitSecurityEnv() {
+	const rawEnv = {
+		rateLimitHashSecret: process.env.RATE_LIMIT_HASH_SECRET,
+	} satisfies RawEnv<typeof RateLimitSecurityEnvSchema>;
+
+	return RateLimitSecurityEnvSchema.parse(rawEnv);
+}
+
+const CheckoutRequestEnvSchema = z.object({
+	checkoutRequestHashSecret: z
+		.string("Missing CHECKOUT_REQUEST_HASH_SECRET")
+		.min(1),
+});
+
+export function getCheckoutRequestEnv() {
+	const rawEnv = {
+		checkoutRequestHashSecret: process.env.CHECKOUT_REQUEST_HASH_SECRET,
+	} satisfies RawEnv<typeof CheckoutRequestEnvSchema>;
+
+	return CheckoutRequestEnvSchema.parse(rawEnv);
+}
+
+const CheckoutAccessTokenEnvSchema = z.object({
+	checkoutAccessTokenSecret: z
+		.string("Missing CHECKOUT_ACCESS_TOKEN_SECRET")
+		.min(1),
+});
+
+export function getCheckoutAccessTokenEnv() {
+	const rawEnv = {
+		checkoutAccessTokenSecret: process.env.CHECKOUT_ACCESS_TOKEN_SECRET,
+	} satisfies RawEnv<typeof CheckoutAccessTokenEnvSchema>;
+
+	return CheckoutAccessTokenEnvSchema.parse(rawEnv);
 }

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 import { getRequestIp } from "@/lib/request-ip";
-import { getAppEnv, getUpstashRedisApiEnv } from "@/config/env/server";
+import { getAppEnv, getRateLimitSecurityEnv } from "@/config/env/server";
 
 type RateLimitScope = "waitlist" | "shipping" | "checkout";
 
@@ -32,7 +32,7 @@ export async function checkRateLimit(
 	}
 
 	try {
-		const secret = getUpstashRedisApiEnv().upstashRedisRateLimitHashSecret;
+		const secret = getRateLimitSecurityEnv().rateLimitHashSecret;
 
 		const { getCheckoutRateLimit, getShippingRateLimit, getWaitlistRateLimit } =
 			await import("@/lib/rate-limit");

@@ -2,7 +2,7 @@ import "server-only";
 
 import { getStripe } from "@/lib/stripe";
 import type { CheckoutOrder } from "@/schemas/checkout";
-import { getStripeCheckoutEnv } from "@/config/env/server";
+import { getAppUrlEnv, getStripeCheckoutEnv } from "@/config/env/server";
 
 type CreateStripeCheckoutInput = {
 	order: CheckoutOrder;
@@ -13,19 +13,11 @@ export async function createStripeCheckoutSession({
 }: CreateStripeCheckoutInput) {
 	const stripe = getStripe();
 
-	const appUrl = process.env.APP_URL;
+	const { appUrl } = getAppUrlEnv();
 	const couponId =
 		order.discount_cents > 0
 			? getStripeCheckoutEnv().stripeWaitlistCouponID
 			: undefined;
-
-	if (!appUrl) {
-		throw new Error("Missing APP_URL");
-	}
-
-	if (order.discount_cents > 0) {
-		throw new Error("Missing Stripe waitlist coupon");
-	}
 
 	const expiresAt = Math.floor(
 		new Date(order.stripe_session_expires_at).getTime() / 1000

@@ -129,6 +129,17 @@ describe("checkout request validation", () => {
 		expect(startCheckout).not.toHaveBeenCalled();
 	});
 
+	it.each([undefined, "invalid-url"])(
+		"returns a configuration error when APP_URL is %s",
+		async (appUrl) => {
+			vi.stubEnv("APP_URL", appUrl);
+			const response = await POST(request(JSON.stringify(valid)));
+			expect(response.status).toBe(500);
+			expect((await response.json()).code).toBe("INTERNAL_ERROR");
+			expect(startCheckout).not.toHaveBeenCalled();
+		}
+	);
+
 	it("rejects an untrusted origin before creating an order", async () => {
 		vi.stubEnv("APP_URL", "http://localhost:3000");
 		const response = await POST(

@@ -2,6 +2,15 @@
 
 This is a draft procedure for the business owner to validate before sales, not evidence that production, Stripe notifications, or Sendcloud are configured. Never expose customer details, tokens, or API keys in logs or public channels.
 
+## Environment setup
+
+Use [`.env.example`](../.env.example) as the checklist. For a new local setup, copy it to `.env.development.local`; if that file already exists, compare the variable names and add only the missing entries.
+
+- **Local development:** Keep `APP_ENV=development` and `APP_URL=http://localhost:3000`. Start local Supabase with `pnpm exec supabase start`, fill in the three `NEXT_PUBLIC_*` settings using local Supabase and Stripe test credentials, then run `pnpm dev`. Add server credentials from the matching sections of the template for the features you exercise.
+- **Build and deployment:** `pnpm build` does not load `.env.development.local`. Set `APP_ENV` and all three `NEXT_PUBLIC_*` variables in the build environment. Next.js embeds the public values in the browser bundle, so rebuild when they change. Provide `APP_ENV`, the storefront's actual `APP_URL`, and the required server secrets in the target service's environment.
+- **Preview and production:** Set `APP_ENV` explicitly to `preview` or `production`. Both enforce rate limiting and need the Upstash REST URL, token, and `RATE_LIMIT_HASH_SECRET`. Development skips this check. `APP_ENV` does not open or close sales; the launch date controls that.
+- **Workers:** Set `CRON_SECRET` in the app and configure the scheduler to send `Authorization: Bearer <CRON_SECRET>`. An empty secret leaves the endpoints inaccessible. Setting the secret does not schedule a job; see [worker scheduling readiness](checkout-launch-status.md#worker-scheduling-readiness).
+
 ## Before opening sales
 
 - Confirm the deployment contains the approved images before updating the production product's `image_paths`. Verify the page and cart after the update. Do not change production without approval.

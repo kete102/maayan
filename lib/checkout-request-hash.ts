@@ -1,14 +1,12 @@
 import "server-only";
 
 import { createHmac } from "node:crypto";
+import { getCheckoutRequestEnv } from "@/config/env/server";
 import type { CheckoutRequest } from "@/schemas/checkout";
 
 export function hashCheckoutRequest(input: CheckoutRequest): string {
-	const secret = process.env.CHECKOUT_REQUEST_HASH_SECRET;
+	const { checkoutRequestHashSecret } = getCheckoutRequestEnv();
 
-	if (!secret) {
-		throw new Error("Missing CHECKOUT_REQUEST_HASH_SECRET");
-	}
 	// Requests without a dedication must keep the exact version-2 payload, so
 	// an order created before dedications existed can still be resumed.
 	const payload = {
@@ -36,7 +34,7 @@ export function hashCheckoutRequest(input: CheckoutRequest): string {
 		},
 	};
 
-	return createHmac("sha256", secret)
+	return createHmac("sha256", checkoutRequestHashSecret)
 		.update(JSON.stringify(payload))
 		.digest("hex");
 }

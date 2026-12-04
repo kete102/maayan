@@ -1,3 +1,4 @@
+import { getStripeWebhookEnv } from "@/config/env/server";
 import { getStripe } from "@/lib/stripe";
 import { processStripeCheckoutEvent } from "@/services/stripe-webhook";
 
@@ -5,7 +6,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
 	const signature = request.headers.get("stripe-signature");
-	const secret = process.env.STRIPE_WEBHOOK_SECRET;
+	const secret = getStripeWebhookEnv().stripeWebhookSecret;
 
 	if (!secret) return new Response(null, { status: 503 });
 	if (!signature) return new Response(null, { status: 400 });

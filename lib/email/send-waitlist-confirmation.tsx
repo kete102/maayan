@@ -2,6 +2,7 @@ import "server-only";
 
 import { Resend } from "resend";
 import WaitlistConfirmationEmail from "@/components/emails/waitlist-confirmation";
+import { getResendApiEnv, getResendEmailFromEnv } from "@/config/env/server";
 
 type SendConfirmationParams = {
 	name: string;
@@ -24,8 +25,8 @@ export async function sendWaitlistConfirmation({
 	discountCode,
 	discountExpiresAt,
 }: SendConfirmationParams) {
-	const apiKey = process.env.RESEND_API_KEY;
-	const from = process.env.MAAYAN_EMAIL_FROM;
+	const apiKey = getResendApiEnv().resendApiKey;
+	const from = getResendEmailFromEnv().resendEmailFrom;
 
 	if (!apiKey || !from) {
 		throw new Error("Missing email configuration");

@@ -73,4 +73,4 @@ Implementation tasks:
 
 ## Pre-launch
 
-- [ ] Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel env vars (production project)
+- [ ] Verify the production build and runtime settings against [`.env.example`](.env.example) using the [environment setup checklist](docs/launch-operations.md#environment-setup).

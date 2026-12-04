@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { getCronEnv } from "@/config/env/server";
 import { NextResponse } from "next/server";
 import { processOrderNotifications } from "@/services/order-notifications";
 
@@ -6,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-	const secret = process.env.CRON_SECRET;
+	const { cronSecret: secret } = getCronEnv();
 	const actual = Buffer.from(request.headers.get("authorization") ?? "");
 	const expected = Buffer.from(secret ? `Bearer ${secret}` : "");
 	const headers = { "Cache-Control": "no-store" };

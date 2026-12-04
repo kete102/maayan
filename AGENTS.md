@@ -17,7 +17,11 @@
 | `pnpm start` | Production server                             |
 | `pnpm lint`  | ESLint                                        |
 
-Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency tests, and `pnpm exec tsc --noEmit` for a standalone typecheck. Prettier is installed; run `pnpm exec prettier` directly if needed. Database tests require an isolated local database: existing fixture IDs and unrelated orders can cause failures.
+Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency tests, and `pnpm typecheck` for a standalone typecheck. Prettier is installed; run `pnpm exec prettier` directly if needed. Database tests require an isolated local database: existing fixture IDs and unrelated orders can cause failures.
+
+## Environment configuration
+
+Use [`.env.example`](.env.example) as the application settings checklist. See [environment setup](docs/launch-operations.md#environment-setup) for local and deployment instructions. Application code reads validated public settings from `config/env/client.ts` and feature-specific server settings through getters in `config/env/server.ts`. Keep the template in sync with both files.
 
 ## Architecture
 
@@ -32,12 +36,11 @@ Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency test
 
 ## Supabase
 
-- Env vars: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (legacy fallback `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Never commit key values
+- The public client requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Privileged server operations also require `SUPABASE_SECRET_KEY`. Never commit key values.
 - Local stack: `pnpm exec supabase start`; migrations in `supabase/migrations`, seed in `supabase/seed.sql`
 - Regenerate DB types: `pnpm db:types` (always generate from local migrations; do not hand-edit `lib/database.types.ts`)
 - Database integration tests use pgTAP in `supabase/tests`; run with `pnpm exec supabase test db --local`
 - Order and stock-reservation statuses are runtime constants/types in `lib/order-status.ts`, mirrored by PostgreSQL CHECK constraints; update both when statuses change, and verify database behavior with pgTAP
-- Local env override goes in gitignored `.env.development.local`; it is not loaded by `pnpm build` (the client is created lazily at request time)
 - The remote project is linked: never run `db reset --linked` or `db push` without explicit approval
 
 ## Key conventions

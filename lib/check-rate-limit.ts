@@ -2,6 +2,12 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 import { getRequestIp } from "@/lib/request-ip";
+import { getAppEnv, getRateLimitSecurityEnv } from "@/config/env/server";
+import {
+	getWaitlistRateLimit,
+	getShippingRateLimit,
+	getCheckoutRateLimit,
+} from "@/lib/rate-limit";
 
 type RateLimitScope = "waitlist" | "shipping" | "checkout";
 
@@ -9,7 +15,7 @@ export async function checkRateLimit(
 	request: Request,
 	scope: RateLimitScope
 ): Promise<Response | null> {
-	if (process.env.NODE_ENV === "development") {
+	if (getAppEnv().env === "development") {
 		return null;
 	}
 
@@ -31,24 +37,17 @@ export async function checkRateLimit(
 	}
 
 	try {
-		const secret = process.env.RATE_LIMIT_HASH_SECRET;
-
-		if (!secret) {
-			throw new Error("Missing RATE_LIMIT_HASH_SECRET");
-		}
-
-		const { waitlistRateLimit, shippingRateLimit, checkoutRateLimit } =
-			await import("@/lib/rate-limit");
+		const secret = getRateLimitSecurityEnv().rateLimitHashSecret;
 
 		const limiters = {
-			waitlist: waitlistRateLimit,
-			shipping: shippingRateLimit,
-			checkout: checkoutRateLimit,
+			waitlist: getWaitlistRateLimit,
+			shipping: getShippingRateLimit,
+			checkout: getCheckoutRateLimit,
 		};
 
 		const identifier = createHmac("sha256", secret).update(ip).digest("hex");
 
-		const { success, reset } = await limiters[scope].limit(identifier);
+		const { success, reset } = await limiters[scope]().limit(identifier);
 
 		if (!success) {
 			return Response.json(

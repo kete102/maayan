@@ -2,6 +2,8 @@
 
 Status: **NO-GO**. This document tracks verified progress, not authorization to deploy or open sales.
 
+Use the [environment setup checklist](launch-operations.md#environment-setup) to check the target build and runtime configuration. The Vercel inventory recorded below is historical; it does not verify settings on another deployment.
+
 ## Verified locally
 
 - The five existing negative checkout integration scenarios passed, with fixture cleanup.
@@ -90,7 +92,7 @@ To run the local reconciliation integration test, use `RUN_LOCAL_RECONCILIATION_
 
 ## Order notification operations
 
-The `20261201110000_order_notification_outbox.sql` migration is applied locally only; it does not backfill previously paid orders. Each new paid order queues a customer confirmation and an internal notification. `GET /api/cron/order-notifications` requires `CRON_SECRET`; it is not scheduled until the actual Vercel plan and operating frequency are verified. Configure `RESEND_API_KEY`, `MAAYAN_EMAIL_FROM`, and `ORDER_NOTIFICATION_EMAIL` for the relevant environment before running the worker. The reply-to address is `info@maayan.shop`.
+The `20261201110000_order_notification_outbox.sql` migration is applied locally only; it does not backfill previously paid orders. Each new paid order queues a customer confirmation and an internal notification. `GET /api/cron/order-notifications` requires `CRON_SECRET`; it is not scheduled until the hosting plan and operating frequency are verified. Configure `RESEND_API_KEY`, `RESEND_EMAIL_FROM` (verified sender), and `ORDER_NOTIFICATION_EMAIL` (internal recipient) for the relevant environment before running the worker. The reply-to address is `info@maayan.shop`.
 
 Resend idempotency keys expire after 24 hours. An ambiguous attempt is retried using the stored payload and same key only within 23 hours of the first attempt; older attempts become `needs_review`. Check the provider's email activity and investigate before any manual resend or reset. `sent` and `confirmation_email_sent_at` mean Resend **accepted** the request, not that it was delivered to the recipient. No automated delivery-status webhook is implemented.
 

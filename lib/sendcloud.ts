@@ -1,12 +1,13 @@
 import "server-only";
 
 import { SendcloudError } from "@/errors/sendcloud";
+import { getSencloudApiEnv } from "@/config/env/server";
 
 const BASE_URL = "https://panel.sendcloud.sc/api/v3";
 
 function getAuthorization(): string {
-	const apiKey = process.env.SENDCLOUD_API_KEY;
-	const apiSecret = process.env.SENDCLOUD_API_SECRET;
+	const apiKey = getSencloudApiEnv().sendlocudApiKey;
+	const apiSecret = getSencloudApiEnv().sendcloudApiSecret;
 
 	if (!apiKey || !apiSecret) {
 		throw new Error("Missing Sendcloud credentials");

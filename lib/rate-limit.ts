@@ -1,15 +1,13 @@
 import "server-only";
 
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/redis";
 import { Ratelimit } from "@upstash/ratelimit";
-
-const redis = Redis.fromEnv();
 
 const isProduction = process.env.VERCEL_ENV === "production";
 const environment = isProduction ? "production" : "preview";
 
 export const waitlistRateLimit = new Ratelimit({
-	redis,
+	redis: getRedis(),
 	limiter: Ratelimit.slidingWindow(isProduction ? 5 : 100, "1 h"),
 	prefix: isProduction
 		? "maayan:waitlist:production"
@@ -18,14 +16,14 @@ export const waitlistRateLimit = new Ratelimit({
 });
 
 export const shippingRateLimit = new Ratelimit({
-	redis,
+	redis: getRedis(),
 	limiter: Ratelimit.slidingWindow(isProduction ? 20 : 100, "1 m"),
 	prefix: `maayan:shipping:${environment}`,
 	analytics: false,
 });
 
 export const checkoutRateLimit = new Ratelimit({
-	redis,
+	redis: getRedis(),
 	limiter: Ratelimit.slidingWindow(isProduction ? 5 : 100, "1 m"),
 	prefix: `maayan:checkout:${environment}`,
 	analytics: false,

@@ -125,3 +125,42 @@ export function getUpstasRedisUrl() {
 
 	return UpstashRedisUrlEnvSchema.parse(rawUpstashEnv);
 }
+
+//Resend
+const ResendApiEnvSchema = z.object({
+	resendApiKey: z.string("Missing RESEND_API_KEY").trim().min(1),
+});
+
+export function getResendApiEnv() {
+	const rawResendEnv = {
+		resendApiKey: process.env.RESEND_API_KEY,
+	} satisfies RawEnv<typeof ResendApiEnvSchema>;
+
+	return ResendApiEnvSchema.parse(rawResendEnv);
+}
+
+const ResendEmailFromEnvSchema = z.object({
+	resendEmailFrom: z.string("Missing RESEND_EMAIL_FROM").trim().min(1),
+});
+
+export function getResendEmailFromEnv() {
+	const rawResendEmailFromEnv = {
+		resendEmailFrom: process.env.RESEND_EMAIL_FROM,
+	} satisfies RawEnv<typeof ResendEmailFromEnvSchema>;
+
+	return ResendEmailFromEnvSchema.parse(rawResendEmailFromEnv);
+}
+
+const ResendOrderNotificationEmailEnvSchema = z.object({
+	resendOrderNotificationEmail: z.email("Missing ORDER_NOTIFICATION_EMAIL"),
+});
+
+export function getResendOrderNotificationEmailEnv() {
+	const rawResendOrderNotificationEmailEnv = {
+		resendEmailFrom: process.env.ORDER_NOTIFICATION_EMAIL,
+	} satisfies RawEnv<typeof ResendEmailFromEnvSchema>;
+
+	return ResendOrderNotificationEmailEnvSchema.parse(
+		rawResendOrderNotificationEmailEnv
+	);
+}

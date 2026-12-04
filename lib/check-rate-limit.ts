@@ -3,6 +3,11 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { getRequestIp } from "@/lib/request-ip";
 import { getAppEnv, getRateLimitSecurityEnv } from "@/config/env/server";
+import {
+	getWaitlistRateLimit,
+	getShippingRateLimit,
+	getCheckoutRateLimit,
+} from "@/lib/rate-limit";
 
 type RateLimitScope = "waitlist" | "shipping" | "checkout";
 
@@ -34,18 +39,15 @@ export async function checkRateLimit(
 	try {
 		const secret = getRateLimitSecurityEnv().rateLimitHashSecret;
 
-		const { getCheckoutRateLimit, getShippingRateLimit, getWaitlistRateLimit } =
-			await import("@/lib/rate-limit");
-
 		const limiters = {
-			waitlist: getWaitlistRateLimit(),
-			shipping: getShippingRateLimit(),
-			checkout: getCheckoutRateLimit(),
+			waitlist: getWaitlistRateLimit,
+			shipping: getShippingRateLimit,
+			checkout: getCheckoutRateLimit,
 		};
 
 		const identifier = createHmac("sha256", secret).update(ip).digest("hex");
 
-		const { success, reset } = await limiters[scope].limit(identifier);
+		const { success, reset } = await limiters[scope]().limit(identifier);
 
 		if (!success) {
 			return Response.json(

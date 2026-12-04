@@ -2,6 +2,24 @@ import "server-only";
 
 import * as z from "zod";
 
+export type RawEnv<T extends z.ZodType> = Record<
+	keyof z.input<T>,
+	string | undefined
+>;
+
+//App environment
+const AppEnvSchema = z.object({
+	env: z.enum(["development", "preview", "production"]),
+});
+
+export function getAppEnv() {
+	const rawEnv = {
+		env: process.env.APP_ENV,
+	} satisfies RawEnv<typeof AppEnvSchema>;
+
+	return AppEnvSchema.parse(rawEnv);
+}
+
 //Stripe
 const StripeApiEnvSchema = z.object({
 	stripeSecretKey: z
@@ -26,11 +44,6 @@ const StripeEnvSchema = z.object({
 	...StripeWebhookEnvSchema.shape,
 	...StripeCheckoutEnvSchema.shape,
 });
-
-export type RawEnv<T extends z.ZodType> = Record<
-	keyof z.input<T>,
-	string | undefined
->;
 
 export function getStripeApiEnv() {
 	const rawStripeEnv = {

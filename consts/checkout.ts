@@ -1,3 +1,5 @@
+import { getAppEnv } from "@/config/env/server";
+
 export const CHECKOUT_CONFIG = {
 	currency: "eur",
 	maxQuantity: 2,
@@ -11,5 +13,5 @@ export const CHECKOUT_COOKIE_CONFIG = {
 	path: "/",
 	httpOnly: true,
 	sameSite: "lax",
-	secure: process.env.NODE_ENV === "production",
+	secure: getAppEnv().env === "production",
 } as const;

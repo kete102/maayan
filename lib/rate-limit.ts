@@ -2,8 +2,9 @@ import "server-only";
 
 import { getRedis } from "@/lib/redis";
 import { Ratelimit } from "@upstash/ratelimit";
+import { getAppEnv } from "@/config/env/server";
 
-const isProduction = process.env.VERCEL_ENV === "production";
+const isProduction = getAppEnv().env === "production";
 const environment = isProduction ? "production" : "preview";
 
 export const waitlistRateLimit = new Ratelimit({

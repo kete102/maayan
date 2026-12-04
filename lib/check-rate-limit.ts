@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 import { getRequestIp } from "@/lib/request-ip";
-import { getUpstashRedisApiEnv } from "@/config/env/server";
+import { getAppEnv, getUpstashRedisApiEnv } from "@/config/env/server";
 
 type RateLimitScope = "waitlist" | "shipping" | "checkout";
 
@@ -10,7 +10,7 @@ export async function checkRateLimit(
 	request: Request,
 	scope: RateLimitScope
 ): Promise<Response | null> {
-	if (process.env.NODE_ENV === "development") {
+	if (getAppEnv().env === "development") {
 		return null;
 	}
 

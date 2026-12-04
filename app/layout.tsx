@@ -9,6 +9,7 @@ import { CartDrawer } from "@/components/cart/cart-drawer";
 import { StandaloneHeader } from "@/components/standalone-header";
 import { isStorefrontOpen } from "@/lib/storefront";
 import { connection } from "next/server";
+import { getAppEnv } from "@/config/env/server";
 
 const cormorant = Cormorant_Garamond({
 	variable: "--font-cormorant",
@@ -61,7 +62,7 @@ export default async function RootLayout({
 					</SiteShell>
 					<CartDrawer storefrontOpen={storefrontOpen} />
 				</CartProvider>
-				{process.env.NODE_ENV === "production" && <SiteAnalytics />}
+				{getAppEnv().env === "production" && <SiteAnalytics />}
 			</body>
 		</html>
 	);

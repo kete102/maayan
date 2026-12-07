@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { usesLocalSupabase } from "../support/local-supabase.mjs";
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock("@/lib/email/send-order-notification", () => ({
@@ -29,9 +30,7 @@ function db(sql: string) {
 describe.skipIf(!enabled)("order notifications with local PostgreSQL", () => {
 	beforeAll(() => {
 		if (
-			!/^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(
-				process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""
-			) ||
+			!usesLocalSupabase() ||
 			!/^sk_test_/.test(process.env.STRIPE_SECRET_KEY ?? "")
 		)
 			throw new Error(
@@ -47,7 +46,7 @@ describe.skipIf(!enabled)("order notifications with local PostgreSQL", () => {
 				"Existing notification jobs are eligible; use an isolated database"
 			);
 		}
-		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
+		vi.stubEnv("RESEND_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
 		vi.stubEnv("ORDER_NOTIFICATION_EMAIL", "orders@example.com");
 		vi.stubEnv("RESEND_API_KEY", "re_test_fake_never_sent");
 		started = true;

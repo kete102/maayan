@@ -100,11 +100,13 @@ export function getStripeEnv() {
 
 //Supabase
 const SupabaseApiEnvSchema = z.object({
+	supabaseUrl: z.url("Missing or invalid PUBLIC_SUPABASE_URL"),
 	supabaseSecretKey: z.string("Missing SUPABASE_SECRET_KEY").trim().min(1),
 });
 
 export function getSupabaseApiEnv() {
 	const rawSupabaseEnv = {
+		supabaseUrl: process.env.PUBLIC_SUPABASE_URL,
 		supabaseSecretKey: process.env.SUPABASE_SECRET_KEY,
 	} satisfies RawEnv<typeof SupabaseApiEnvSchema>;
 

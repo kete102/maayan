@@ -1,12 +1,11 @@
 /* Loaded only into the isolated test server. No real Sendcloud or Redis calls. */
 import process from "node:process";
+import { usesLocalSupabase } from "../support/local-supabase.mjs";
 
 if (
 	process.env.MAAYAN_CHECKOUT_E2E !== "1" ||
 	!/^sk_test_/.test(process.env.STRIPE_SECRET_KEY ?? "") ||
-	!/^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(
-		process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""
-	)
+	!usesLocalSupabase()
 ) {
 	throw new Error("Unsafe checkout E2E configuration");
 }

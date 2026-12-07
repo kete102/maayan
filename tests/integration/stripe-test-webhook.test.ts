@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { usesLocalSupabase } from "../support/local-supabase.mjs";
 import { getStripe } from "@/lib/stripe";
 import { createStripeCheckoutSession } from "@/services/stripe-checkout";
 import type { CheckoutOrder } from "@/schemas/checkout";
@@ -133,12 +134,7 @@ describe.skipIf(!enabled)("Stripe test-mode webhook processing", () => {
 	beforeAll(async () => {
 		if (!/^sk_test_/.test(process.env.STRIPE_SECRET_KEY ?? ""))
 			throw new Error("An explicit Stripe test key is required");
-		if (
-			!/^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(
-				process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""
-			)
-		)
-			throw new Error("Local Supabase is required");
+		if (!usesLocalSupabase()) throw new Error("Local Supabase is required");
 		const endpoints = await getStripe().webhookEndpoints.list({ limit: 100 });
 		if (
 			endpoints.has_more ||

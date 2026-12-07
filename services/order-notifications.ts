@@ -26,16 +26,16 @@ const claimSchema = z.object({
 type Outcome = "sent" | "retry" | "invalid_data" | "provider_rejected";
 
 export async function processOrderNotifications() {
+	const { resendApiKey } = getResendApiEnv();
+	getResendEmailFromEnv();
+	getResendOrderNotificationEmailEnv();
+
 	const supabase = getSupabase();
 	const token = randomUUID();
 	const claim = await supabase.rpc("claim_order_notifications", {
 		p_token: token,
 		p_limit: 5,
 	});
-	const resendEmailFrom = getResendEmailFromEnv().resendEmailFrom;
-	const resendApiKey = getResendApiEnv().resendApiKey;
-	const resendOrderNotificationEmail =
-		getResendOrderNotificationEmailEnv().resendOrderNotificationEmail;
 
 	if (claim.error || !claim.data)
 		throw new Error("Failed to claim order notifications");
@@ -67,10 +67,7 @@ export async function processOrderNotifications() {
 				);
 				if (!snapshot.success) {
 					outcome = "invalid_data";
-				} else if (
-					resendEmailFrom &&
-					(job.kind !== "internal_notification" || resendOrderNotificationEmail)
-				) {
+				} else {
 					payload = await buildOrderNotificationPayload(
 						job.kind,
 						snapshot.data
@@ -80,7 +77,7 @@ export async function processOrderNotifications() {
 
 			const parsed = orderNotificationPayloadSchema.safeParse(payload);
 			if (payload !== null && !parsed.success) outcome = "invalid_data";
-			if (parsed.success && resendApiKey) {
+			if (parsed.success) {
 				const prepared = await supabase.rpc("prepare_order_notification", {
 					p_id: job.notification_id,
 					p_token: token,

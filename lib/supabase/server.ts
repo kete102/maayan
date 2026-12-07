@@ -1,9 +1,8 @@
 import "server-only";
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
-import { clientEnvConfig } from "@/config/env/client";
 import { getSupabaseApiEnv } from "@/config/env/server";
+import type { Database } from "@/lib/database.types";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const REQUEST_TIMEOUT_MS = 5000;
 
@@ -30,12 +29,7 @@ export function getSupabase(): SupabaseClient<Database> {
 		return client;
 	}
 
-	const supabaseUrl = clientEnvConfig.supabaseURL;
-	const supabaseSecretKey = getSupabaseApiEnv().supabaseSecretKey;
-
-	if (!supabaseSecretKey) {
-		throw new Error("Missing SUPABASE_SECRET_KEY");
-	}
+	const { supabaseUrl, supabaseSecretKey } = getSupabaseApiEnv();
 
 	client = createClient<Database>(supabaseUrl, supabaseSecretKey, {
 		auth: {

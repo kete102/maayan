@@ -28,3 +28,6 @@ supabase/snippets/*
 # Test coverage
 /coverage/
 .vercel
+ 
+# Codegraph
+.codegraph/

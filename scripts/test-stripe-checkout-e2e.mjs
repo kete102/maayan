@@ -604,16 +604,6 @@ try {
 		{ headers: { "x-real-ip": "127.0.0.1" } },
 		browser
 	);
-	await cdp.call(
-		"Network.setBlockedURLs",
-		{
-			urls: [
-				"https://va.vercel-scripts.com/*",
-				"https://vitals.vercel-insights.com/*",
-			],
-		},
-		browser
-	);
 	await cdp.call("Page.navigate", { url: `${origin}/checkout` }, browser);
 	await waitFor(
 		browser,

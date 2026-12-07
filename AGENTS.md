@@ -32,7 +32,7 @@ Use [`.env.example`](.env.example) as the application settings checklist. See [e
 - The launch time controls the sales landing and new checkout orders in all environments; there is no checkout environment kill switch. Opening sales closes new waitlist registrations, but never gates webhooks or existing notification workers. Merging and deploying after the launch time opens sales without a separate switch.
 - Server components by default; `'use client'` only on interactive components such as `standalone-header`, `cart/cart-provider`, `cart/cart-drawer`, `cart/cart-page-client`, `home/product-purchase`, and `motion/reveal`
 - Path alias `@/*` → project root
-- Vercel Analytics via `@vercel/analytics/next` (production only); `components/site-analytics.tsx` strips query strings and fragments from event URLs. Legal approval for analytics without a consent banner remains pending.
+- Railway jobs run as one-shot `pnpm worker:*` commands, separate from the storefront. See [worker scheduling readiness](docs/checkout-launch-status.md#worker-scheduling-readiness) for the waitlist handoff and unscheduled checkout jobs.
 
 ## Supabase
 

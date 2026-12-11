@@ -2,6 +2,8 @@
 
 Status: **NO-GO**. This document tracks verified progress, not authorization to deploy or open sales.
 
+Use the [environment setup checklist](launch-operations.md#environment-setup) to check each Railway service's build and runtime configuration.
+
 ## Verified locally
 
 - The five existing negative checkout integration scenarios passed, with fixture cleanup.
@@ -15,7 +17,7 @@ Status: **NO-GO**. This document tracks verified progress, not authorization to 
 - The existing `/images/bible-navy-leather.png` is a known provisional image and is deliberately suppressed in the launch landing and cart. Two approved photos are tracked in `public/` and referenced by the local seed. Production product paths must be updated after the deployment containing those files, with explicit approval; verify the visual result and product details before opening sales.
 - Checkout requires an explicit adult confirmation in the form and API. This is a self-declaration, not proof of age; it is not persisted as evidence of consent. The client fingerprint excludes this field to preserve existing attempts.
 - New Stripe Checkout sessions use the order's email as the prefilled customer email and `payment_intent_data.receipt_email`. Stripe says this triggers a payment receipt for successful live payments regardless of the account's successful-payment email setting; automatic receipts do not send for test payments. This is not an invoice, a verified order confirmation, or a seller notification. Configure and verify the Stripe dashboard's personal successful-payment alerts and public business details before relying on them. The app's order email outbox remains unscheduled; avoid duplicate emails if it is later enabled. This changes Stripe session creation parameters: before rollout, account for existing open or ambiguous checkout attempts using the same idempotency key.
-- On 1 December, the owner reported completing the Stripe dashboard setup; delivery and personal alert settings have not been independently verified. Vercel Production lists `APP_URL`, both checkout secrets, the three Sendcloud variables, and `STRIPE_SECRET_KEY`; their hidden values and provider behavior have not been verified by the list. Do not deploy until the owner approves and launch checks pass: the checkout has no separate environment switch.
+- On 1 December, the owner reported completing the Stripe dashboard setup; delivery and personal alert settings have not been independently verified. Do not deploy until the owner approves and launch checks pass: the checkout has no separate environment switch.
 - Stripe session creation requests card-only eligibility and disables customer-entered promotion codes. A real Stripe test-mode session was created, verified as card-only with the expected total and currency, and expired without payment. This verifies the installed SDK and test account behavior, not payment or webhook delivery.
 - An authenticated retry reuses its order's persisted shipping amount before attempting a new Sendcloud quote. The database RPC still checks the browser credentials, request hash, and order status before recovering the order.
 - The webhook verifies signatures and retrieves the current Stripe session and PaymentIntent before processing. Its database RPC serializes duplicate events and atomically updates the order, reservations, and event; failed attempts remain retryable. Asynchronous payment events still return a retryable error and are not supported.
@@ -30,8 +32,8 @@ Status: **NO-GO**. This document tracks verified progress, not authorization to 
 
 ## Blocking work
 
-- [ ] Decide whether to upgrade Vercel or move to a provider that permits commercial use; the user deferred this decision until after deployment. Vercel's Hobby terms restrict use to personal or non-commercial projects, so selling on Hobby remains a launch risk. Keep the current hosting unchanged until a decision is made.
-- [ ] Approve, configure and monitor a suitable scheduler for reconciliation and order emails. Do not schedule workers until the hosting decision and operating frequency are agreed.
+- [ ] Verify the Railway storefront in preview with test credentials. At cutover confirm the custom domain, `APP_URL`, Stripe webhook destination and signing secret all refer to the intended deployment.
+- [ ] Hand off the daily waitlist schedule. Approve a separate frequency and monitoring for reconciliation and order emails before enabling those jobs.
 - [ ] Complete the legal and tax review before opening sales; the user clarified that only the visual review is deferred.
 - [ ] Replace the provisional product image and confirm production product details and price. The user will perform the visual review after the landing and related changes are complete.
 - [ ] Validate the manual fulfillment, refund and incident procedure in `docs/launch-operations.md` before accepting orders; Sendcloud does not replace payment verification, reconciliation or invoicing.
@@ -49,8 +51,7 @@ This is a technical comparison, not legal or tax advice. The owner and qualified
 - [ ] **Shipping coverage and timing:** the owner confirmed mainland Spain only, dispatch to the carrier within one business day and an estimated delivery of 2–3 business days from purchase, depending on the carrier. Checkout and terms show the estimate; checkout rejects postal prefixes 07, 35, 38, 51 and 52. Review the complete purchase flow before launch.
 - [ ] **Promotion consent:** `content/legal/promotion-terms.md` lists acceptance of commercial communications as a participation requirement, whereas the waitlist form presents that checkbox as optional. Confirm the intended promotion rules and review the published terms against how codes have already been offered; do not silently change existing participants' rights.
 - [ ] **Purchase process and records:** the form and server now require an adult self-declaration; the first button opens Stripe rather than completing payment. Review the final Stripe-hosted payment button and whether the complete flow satisfies applicable legal requirements. Terms promise an order confirmation and invoice; Stripe's receipt alone does not establish either. Establish and verify the order confirmation, invoicing and recordkeeping process before sales.
-- [ ] **Privacy and providers:** the privacy policy now describes checkout browser storage, Sendcloud quotes and Vercel Web Analytics, but remains a draft pending legal review. Confirm that using Analytics without a consent banner is permitted, and verify provider roles, contracts, transfers, notifications, retention and deletion. Vercel states that Web Analytics does not use cookies; that alone does not establish whether consent is required.
-- [ ] **Analytics verification:** the `beforeSend` filter removes query strings and fragments from event URLs. Unit tests cover the filter; verify actual browser network requests and referrer behavior in an approved production-like environment before relying on this as an end-to-end privacy guarantee.
+- [ ] **Privacy and providers:** publish the revised hosting disclosure with the Railway cutover. Check browser requests and hosting integrations on the target deployment against the policy, and review provider roles, contracts, transfers, retention and deletion with the owner.
 - [ ] **Seller and tax details:** independently verify seller identification, required contact/address details, tax registration and the invoicing/IVA treatment. The terms say prices include applicable IVA; the code and documents alone cannot establish whether the business's fiscal arrangements or that wording are correct.
 - [ ] **Product and returns:** confirm the real product, price, first-edition quantity, fulfillment times and returns procedure, including whether personalization is offered at launch. Review the existing cancellation and warranty wording with qualified advice rather than assuming it matches every product.
 
@@ -68,19 +69,21 @@ The migration `20261201090000_process_stripe_checkout_events.sql` has been appli
 
 ## Worker scheduling readiness
 
-The user reports that the Vercel team uses **Hobby**. The account and function settings have not been independently verified: this checkout has no linked `.vercel/project.json`, Vercel CLI or available Vercel token. The existing `vercel.json` schedules only the waitlist worker.
+Each [Railway cron job](https://docs.railway.com/cron-jobs) needs its own service with the repository root as its source. Use Node 24, install with `pnpm install --frozen-lockfile`, set the worker build command to `pnpm typecheck:workers`, and use the start command below. Railway schedules use UTC and skip a run if the previous process is still running.
 
-**Commercial-use blocker:** [Vercel's Terms of Service, section 4](https://vercel.com/legal/terms) restrict Hobby to personal or non-commercial use. Launching MAAYAN as a store that sells products is therefore incompatible with Hobby; resolve the hosting plan or provider before opening sales. Vercel Pro currently starts at $20 per developer seat per month before taxes and usage charges; verify current billing for the actual team before changing plans.
+| Job                 | Start command                     | Production schedule                         |
+| ------------------- | --------------------------------- | ------------------------------------------- |
+| Waitlist emails     | `pnpm worker:waitlist-emails`     | `0 9 * * *` (daily at 09:00 UTC) at cutover |
+| Order notifications | `pnpm worker:order-notifications` | Unscheduled pending approval                |
+| Reconciliation      | `pnpm worker:reconcile-orders`    | Unscheduled pending approval                |
 
-According to [Vercel's Cron Jobs usage and pricing](https://vercel.com/docs/cron-jobs/usage-and-pricing), Hobby allows at most one run per day for each cron with up to 59 minutes of scheduling imprecision; Pro and Enterprise allow a minimum interval of one minute. [Vercel does not retry failed cron invocations](https://vercel.com/docs/cron-jobs/manage-cron-jobs#cron-job-error-handling), and delivery can be missed or duplicated.
+For the waitlist service, set `PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY` and `RESEND_EMAIL_FROM`. Before deploying this revision to the old host, verify a one-shot run against staging data and a test mailbox, including process exit. At the approved handoff, disable the old waitlist trigger and enable the Railway schedule before its next due time. Verify the first scheduled run and queue progress. If rolling back, disable the Railway job before restoring the old trigger.
 
-A daily Hobby cron is not sufficient to guarantee timely order email recovery: the worker processes at most five notifications per invocation, each paid order creates two notifications, and ambiguous Resend attempts stop being retried after 23 hours. Thus the nominal capacity is at most five notifications per day (an average of 2.5 orders' two messages), before failures or retries; a daily schedule cannot guarantee a retry inside the 23-hour safety window. Reconciliation is also capped at five orders per invocation.
-
-Correction: the daily restriction applies to Vercel's **legacy Cron Jobs**, not every Vercel scheduling product. [Vercel Schedules Beta](https://vercel.com/docs/schedules/limits) allows Hobby schedules every 15 minutes with a fixed 15-minute jitter window and up to 5,000 scheduled and manual runs per team per billing period. Two schedules running every 15 minutes would use roughly 5,760 runs in a 30-day month, exceeding that limit before other usage. Path and function targets do not automatically retry failed runs; queue targets have different behavior. Schedules are beta and do not resolve Hobby's non-commercial-use restriction. Use a sufficiently frequent, monitored scheduler and confirm the actual plan, function duration, worker runtime and expected volume before selecting schedules or requesting deployment. No worker schedule has been configured.
+Choose checkout job frequencies against expected order volume and the retry window. Each order queues two notifications, each run processes up to five, and ambiguous deliveries stop retrying after 23 hours. Reconciliation is also capped at five orders per run. Monitor failed and skipped runs and queue age.
 
 ## Reconciliation operations
 
-The `20261201100000_reconcile_checkout_orders.sql` migration is applied locally only. `GET /api/cron/reconcile-orders` requires `Authorization: Bearer <CRON_SECRET>` and returns aggregate counts, never customer data. It is intentionally **not scheduled** in `vercel.json`: verify the available cron frequency and function duration on the actual Vercel plan before configuring it. Manual execution is also protected by the same secret; pass the header securely rather than putting the secret in shell history or logs.
+The `20261201100000_reconcile_checkout_orders.sql` migration is applied locally only. For manual HTTP execution, `GET /api/cron/reconcile-orders` requires `Authorization: Bearer <CRON_SECRET>` and returns aggregate counts. Pass the header securely rather than putting the secret in shell history or logs.
 
 Each execution claims at most five orders older than two minutes. Claims expire after five minutes if a worker stops; orders still open or experiencing a temporary provider/database failure are eligible again after five minutes. Missing sessions and inconsistencies are flagged for manual review and delayed for an hour. Review authorized database records where `reconciliation_issue IS NOT NULL` or `status = 'pending_refund'`; do not log customer details.
 
@@ -90,7 +93,7 @@ To run the local reconciliation integration test, use `RUN_LOCAL_RECONCILIATION_
 
 ## Order notification operations
 
-The `20261201110000_order_notification_outbox.sql` migration is applied locally only; it does not backfill previously paid orders. Each new paid order queues a customer confirmation and an internal notification. `GET /api/cron/order-notifications` requires `CRON_SECRET`; it is not scheduled until the actual Vercel plan and operating frequency are verified. Configure `RESEND_API_KEY`, `MAAYAN_EMAIL_FROM`, and `ORDER_NOTIFICATION_EMAIL` for the relevant environment before running the worker. The reply-to address is `info@maayan.shop`.
+The `20261201110000_order_notification_outbox.sql` migration is applied locally only; it does not backfill previously paid orders. Each new paid order queues a customer confirmation and an internal notification. Only the optional `GET /api/cron/order-notifications` endpoint requires `CRON_SECRET`. Configure `RESEND_API_KEY`, `RESEND_EMAIL_FROM` (verified sender), and `ORDER_NOTIFICATION_EMAIL` (internal recipient) for the relevant environment before running the worker. The reply-to address is `info@maayan.shop`.
 
 Resend idempotency keys expire after 24 hours. An ambiguous attempt is retried using the stored payload and same key only within 23 hours of the first attempt; older attempts become `needs_review`. Check the provider's email activity and investigate before any manual resend or reset. `sent` and `confirmation_email_sent_at` mean Resend **accepted** the request, not that it was delivered to the recipient. No automated delivery-status webhook is implemented.
 

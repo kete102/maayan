@@ -4,14 +4,13 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { Product } from "@/lib/products";
 import { cache } from "react";
+import { clientEnvConfig } from "@/config/env/client";
 
 /** Read public product data and available stock; never expose service credentials. */
 export const getStorefrontProduct = cache(
 	async (slug: string): Promise<Product | null> => {
-		const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-		const key =
-			process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-			process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+		const url = clientEnvConfig.supabaseURL;
+		const key = clientEnvConfig.supabasePublishableKey;
 		if (!url || !key) return null;
 		try {
 			const client = createClient<Database>(url, key, {

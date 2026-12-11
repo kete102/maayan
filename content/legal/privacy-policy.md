@@ -1,6 +1,6 @@
 # Política de privacidad
 
-**Última actualización:** 1 de diciembre de 2026
+**Última actualización:** 7 de diciembre de 2026
 
 ## 1. Responsable del tratamiento
 
@@ -72,7 +72,7 @@ No vendemos tus datos. Para prestar el servicio recurrimos a proveedores que acc
 
 - **Supabase:** almacenamiento y gestión de datos.
 - **Resend:** envío de correos electrónicos.
-- **Vercel:** alojamiento, funcionamiento y analítica del sitio web.
+- **Railway:** alojamiento y funcionamiento del sitio web, incluido el procesamiento de tareas programadas.
 - **Stripe:** procesamiento de pagos, cuando se habiliten las compras. Stripe puede tratar algunos datos como responsable independiente, por ejemplo para prevenir el fraude y cumplir sus obligaciones legales. Consulta su política de privacidad.
 - **Sendcloud:** consulta de opciones y costes de envío, para la que se facilita el código postal de destino.
 - **Empresas de transporte y mensajería:** para entregar tus pedidos, cuando se habiliten las compras.
@@ -107,7 +107,7 @@ Las compras en <https://maayan.shop> están reservadas a personas mayores de 18 
 
 Si detectamos que hemos recogido datos de un menor sin la autorización necesaria, los eliminaremos.
 
-## 10. Cookies, almacenamiento y analítica
+## 10. Cookies, almacenamiento y registros de acceso
 
 Utilizamos almacenamiento en tu navegador para funciones de la tienda:
 
@@ -115,8 +115,6 @@ Utilizamos almacenamiento en tu navegador para funciones de la tienda:
 - **Almacenamiento local:** conservamos el contenido del carrito (producto, cantidad y, en su caso, la dedicatoria que hayas escrito). Estos datos permanecen en el navegador hasta que los eliminas mediante las opciones de almacenamiento del navegador.
 
 Puedes eliminar las cookies y los datos almacenados desde la configuración de tu navegador. Si lo haces, podrías perder el carrito.
-
-En producción utilizamos **Vercel Web Analytics** para obtener estadísticas agregadas de uso. Según Vercel, esta herramienta no utiliza cookies y emplea un identificador temporal derivado de la solicitud, que se descarta después de 24 horas. Puede registrar datos como la página visitada, el sitio de procedencia, la fecha, la ubicación aproximada y el navegador. La analítica elimina los parámetros y fragmentos de las URL de los eventos enviados.
 
 Al navegar por el sitio, nuestro proveedor de alojamiento también puede registrar datos técnicos como tu dirección IP, la fecha y hora de acceso y el navegador utilizado. Los usamos para que el sitio funcione y sea seguro. Al finalizar una compra, el pago se realiza en la página de Stripe, donde se aplican sus propias políticas de privacidad y cookies.
 

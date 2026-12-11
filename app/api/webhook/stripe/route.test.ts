@@ -27,6 +27,7 @@ describe("Stripe webhook fail-safe", () => {
 		vi.stubEnv("STRIPE_WEBHOOK_SECRET", undefined);
 		expect((await POST(request())).status).toBe(503);
 		expect(getStripe).not.toHaveBeenCalled();
+		expect(processEvent).not.toHaveBeenCalled();
 	});
 
 	it("rejects requests without a signature", async () => {

@@ -8,6 +8,7 @@ __v0_jsx-dev-runtime.ts
 
 # Environment variables
 .env*
+!/.env.example
 
 # Common ignores
 node_modules
@@ -26,4 +27,6 @@ supabase/snippets/*
 
 # Test coverage
 /coverage/
-.vercel
+
+# Codegraph
+.codegraph/

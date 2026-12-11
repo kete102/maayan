@@ -8,14 +8,19 @@ import {
 	type OrderNotificationKind,
 	type OrderNotificationPayload,
 } from "@/schemas/order-notification";
+import {
+	getResendEmailFromEnv,
+	getResendOrderNotificationEmailEnv,
+} from "@/config/env/server";
 
 export async function buildOrderNotificationPayload(
 	kind: OrderNotificationKind,
 	snapshot: unknown
 ): Promise<OrderNotificationPayload> {
 	const order = orderNotificationSnapshotSchema.parse(snapshot);
-	const from = process.env.MAAYAN_EMAIL_FROM;
-	const internalRecipient = process.env.ORDER_NOTIFICATION_EMAIL;
+	const from = getResendEmailFromEnv().resendEmailFrom;
+	const internalRecipient =
+		getResendOrderNotificationEmailEnv().resendOrderNotificationEmail;
 	const recipient =
 		kind === "customer_confirmation" ? order.customerEmail : internalRecipient;
 	const html = await render(

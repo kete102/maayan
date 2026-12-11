@@ -1,7 +1,12 @@
-"server only";
+import "server-only";
 
-import { ipAddress } from "@vercel/functions";
+import { isIP } from "node:net";
 
 export function getRequestIp(request: Request): string | null {
-	return ipAddress(request) ?? null;
+	const ip = request.headers.get("x-real-ip")?.trim();
+
+	if (!ip || isIP(ip) === 0) {
+		return null;
+	}
+	return ip;
 }

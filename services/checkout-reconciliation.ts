@@ -7,6 +7,7 @@ import {
 	StripeSessionInconsistentError,
 	verifyStripeSession,
 } from "@/services/stripe-session-verification";
+import { getStripeApiEnv } from "@/config/env/server";
 
 type Outcome =
 	| "resolved"
@@ -17,15 +18,8 @@ type Outcome =
 	| "inconsistent"
 	| "pending_refund";
 
-function stripeLivemode(): boolean {
-	const key = process.env.STRIPE_SECRET_KEY ?? "";
-	if (/^(sk|rk)_test_/.test(key)) return false;
-	if (/^(sk|rk)_live_/.test(key)) return true;
-	throw new Error("Stripe environment cannot be determined");
-}
-
 export async function reconcileCheckoutOrders() {
-	const livemode = stripeLivemode();
+	const livemode = getStripeApiEnv().livemode;
 	const supabase = getSupabase();
 	const token = randomUUID();
 	const claimed = await supabase.rpc("claim_checkout_reconciliation", {

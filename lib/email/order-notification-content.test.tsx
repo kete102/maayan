@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildOrderNotificationPayload } from "@/lib/email/order-notification-content";
 
 const order = {
@@ -22,16 +22,20 @@ const order = {
 	currency: "eur",
 };
 
+beforeEach(() => {
+	vi.stubEnv("RESEND_EMAIL_FROM", "MAAYAN <sender@example.test>");
+	vi.stubEnv("ORDER_NOTIFICATION_EMAIL", "orders@example.com");
+});
 afterEach(() => vi.unstubAllEnvs());
 
 describe("order notification content", () => {
 	it("renders the customer order, amounts and address with HTML escaping", async () => {
-		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
 		const payload = await buildOrderNotificationPayload(
 			"customer_confirmation",
 			order
 		);
 		expect(payload.to).toBe("customer@example.com");
+		expect(payload.from).toBe("MAAYAN <sender@example.test>");
 		expect(payload.html).toContain("Biblia ORIGEN");
 		expect(payload.html).toContain("00000000-0000-4000-8000-000000000001");
 		expect(payload.html).toContain("66,00");
@@ -45,8 +49,6 @@ describe("order notification content", () => {
 	});
 
 	it("uses a separate internal recipient with fulfillment contact details", async () => {
-		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
-		vi.stubEnv("ORDER_NOTIFICATION_EMAIL", "orders@example.com");
 		const payload = await buildOrderNotificationPayload(
 			"internal_notification",
 			order
@@ -58,8 +60,6 @@ describe("order notification content", () => {
 	});
 
 	it("shows the handwritten dedication to the team and the customer with HTML escaping", async () => {
-		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
-		vi.stubEnv("ORDER_NOTIFICATION_EMAIL", "orders@example.com");
 		const withDedication = {
 			...order,
 			dedication: "Para Ana, con cariño <b>",
@@ -78,7 +78,6 @@ describe("order notification content", () => {
 	});
 
 	it("omits the dedication section for orders without one", async () => {
-		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
 		const payload = await buildOrderNotificationPayload(
 			"customer_confirmation",
 			{ ...order, dedication: null }
@@ -87,7 +86,6 @@ describe("order notification content", () => {
 	});
 
 	it("renders a single item without a discount", async () => {
-		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
 		const single = {
 			...order,
 			items: [{ ...order.items[0], quantity: 1 }],
@@ -104,7 +102,6 @@ describe("order notification content", () => {
 	});
 
 	it("rejects inconsistent amounts rather than emailing an incorrect receipt", async () => {
-		vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
 		await expect(
 			buildOrderNotificationPayload("customer_confirmation", {
 				...order,

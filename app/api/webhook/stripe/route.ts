@@ -6,9 +6,12 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
 	const signature = request.headers.get("stripe-signature");
-	const secret = getStripeWebhookEnv().stripeWebhookSecret;
-
-	if (!secret) return new Response(null, { status: 503 });
+	let secret: string;
+	try {
+		secret = getStripeWebhookEnv().stripeWebhookSecret;
+	} catch {
+		return new Response(null, { status: 503 });
+	}
 	if (!signature) return new Response(null, { status: 400 });
 
 	let stripe: ReturnType<typeof getStripe>;

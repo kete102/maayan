@@ -8,6 +8,7 @@ const testEnv = {
 	MAAYAN_CHECKOUT_E2E: "1",
 	STRIPE_SECRET_KEY: "sk_test_fixture",
 	NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+	PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
 };
 
 describe("isolated checkout E2E provider fixtures", () => {
@@ -19,6 +20,10 @@ describe("isolated checkout E2E provider fixtures", () => {
 			{
 				RUN_REAL_CHECKOUT_E2E: "1",
 				NEXT_PUBLIC_SUPABASE_URL: "https://example.invalid",
+			},
+			{
+				RUN_REAL_CHECKOUT_E2E: "1",
+				PUBLIC_SUPABASE_URL: "https://example.invalid",
 			},
 		]) {
 			const result = spawnSync(process.execPath, [script], {
@@ -34,6 +39,7 @@ describe("isolated checkout E2E provider fixtures", () => {
 		for (const unsafe of [
 			{ STRIPE_SECRET_KEY: "sk_live_fixture" },
 			{ NEXT_PUBLIC_SUPABASE_URL: "https://example.invalid" },
+			{ PUBLIC_SUPABASE_URL: "https://example.invalid" },
 		]) {
 			const result = spawnSync(
 				process.execPath,

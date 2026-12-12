@@ -11,6 +11,7 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import Stripe from "stripe";
+import { usesLocalSupabase } from "../tests/support/local-supabase.mjs";
 
 if (process.env.RUN_REAL_CHECKOUT_E2E !== "1")
 	throw new Error(
@@ -18,12 +19,7 @@ if (process.env.RUN_REAL_CHECKOUT_E2E !== "1")
 	);
 if (!/^sk_test_/.test(process.env.STRIPE_SECRET_KEY ?? ""))
 	throw new Error("A Stripe test key is required");
-if (
-	!/^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(
-		process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""
-	)
-)
-	throw new Error("Local Supabase is required");
+if (!usesLocalSupabase()) throw new Error("Local Supabase is required");
 if (
 	!process.env.SUPABASE_SECRET_KEY ||
 	!process.env.CHECKOUT_ACCESS_TOKEN_SECRET ||
@@ -606,16 +602,6 @@ try {
 	await cdp.call(
 		"Network.setExtraHTTPHeaders",
 		{ headers: { "x-real-ip": "127.0.0.1" } },
-		browser
-	);
-	await cdp.call(
-		"Network.setBlockedURLs",
-		{
-			urls: [
-				"https://va.vercel-scripts.com/*",
-				"https://vitals.vercel-insights.com/*",
-			],
-		},
 		browser
 	);
 	await cdp.call("Page.navigate", { url: `${origin}/checkout` }, browser);

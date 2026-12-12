@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAppUrlEnv } from "@/config/env/server";
 import { checkRateLimit } from "@/lib/check-rate-limit";
 import { getCheckoutBrowserSecret } from "@/lib/checkout-cookie";
 import { checkoutRequestSchema } from "@/schemas/checkout";
@@ -10,9 +11,10 @@ import { isStorefrontOpen } from "@/lib/storefront";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-	const appUrl = process.env.APP_URL;
-
-	if (!appUrl) {
+	let appOrigin: string;
+	try {
+		appOrigin = new URL(getAppUrlEnv().appUrl).origin;
+	} catch {
 		return NextResponse.json(
 			{
 				code: "INTERNAL_ERROR",
@@ -23,7 +25,7 @@ export async function POST(request: Request) {
 	}
 
 	// 1. Validate request origin
-	if (request.headers.get("origin") !== new URL(appUrl).origin) {
+	if (request.headers.get("origin") !== appOrigin) {
 		return NextResponse.json(
 			{
 				code: "INVALID_ORIGIN",

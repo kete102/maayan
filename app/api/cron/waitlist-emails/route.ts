@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { getCronEnv } from "@/config/env/server";
 import { processWaitlistEmail } from "@/lib/email/process-waitlist-email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-	const secret = process.env.CRON_SECRET;
+	const { cronSecret: secret } = getCronEnv();
 
 	if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

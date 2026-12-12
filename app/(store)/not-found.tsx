@@ -1,23 +1,5 @@
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import { NotFoundPage } from "@/components/not-found-page";
 
 export default function NotFound() {
-	return (
-		<div className="mx-auto max-w-xl px-4 py-32 text-center">
-			<p className="type-display text-muted-foreground/30">404</p>
-			<h1 className="type-h2 text-foreground mt-6">Página no encontrada</h1>
-			<p className="text-muted-foreground mt-4 leading-relaxed">
-				La página que buscas no existe o ha sido movida. Vuelve al inicio para
-				seguir explorando.
-			</p>
-			<div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-				<Button
-					render={<Link href="/" />}
-					className="px-8"
-				>
-					Ir al inicio
-				</Button>
-			</div>
-		</div>
-	);
+	return <NotFoundPage />;
 }

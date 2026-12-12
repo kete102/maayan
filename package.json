@@ -8,13 +8,18 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "db:types": "bash scripts/db-types.sh",
     "test:db": "supabase test db",
     "test:db:concurrency": "bash supabase/tests/concurrency/run.sh",
     "test:db:all": "pnpm run test:db && pnpm run test:db:concurrency",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "worker:waitlist-emails": "tsx --tsconfig tsconfig.workers.json workers/waitlist-emails.mjs",
+    "worker:order-notifications": "tsx --tsconfig tsconfig.workers.json workers/order-notifications.mjs",
+    "worker:reconcile-orders": "tsx --tsconfig tsconfig.workers.json workers/reconcile-orders.mjs",
+    "typecheck:workers": "tsc --noEmit -p tsconfig.workers.json"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
@@ -25,8 +30,6 @@
     "@tailwindcss/typography": "^0.5.20",
     "@upstash/ratelimit": "^2.2.1",
     "@upstash/redis": "^1.41.0",
-    "@vercel/analytics": "2.0.1",
-    "@vercel/functions": "^3.11.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.65.0",
@@ -38,7 +41,8 @@
     "resend": "^6.38.1",
     "stripe": "^23.2.0",
     "tailwind-merge": "^3.7.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -47,6 +51,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
     "eslint": "^10.13.0",
     "eslint-plugin-react": "^7.37.5",
     "globals": "^17.13.0",

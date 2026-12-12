@@ -17,7 +17,11 @@
 | `pnpm start` | Production server                             |
 | `pnpm lint`  | ESLint                                        |
 
-Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency tests, and `pnpm exec tsc --noEmit` for a standalone typecheck. Prettier is installed; run `pnpm exec prettier` directly if needed. Database tests require an isolated local database: existing fixture IDs and unrelated orders can cause failures.
+Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency tests, and `pnpm typecheck` for a standalone typecheck. Prettier is installed; run `pnpm exec prettier` directly if needed. Database tests require an isolated local database: existing fixture IDs and unrelated orders can cause failures.
+
+## Environment configuration
+
+Use [`.env.example`](.env.example) as the application settings checklist. See [environment setup](docs/launch-operations.md#environment-setup) for local and deployment instructions. Application code reads validated public settings from `config/env/client.ts` and feature-specific server settings through getters in `config/env/server.ts`. Keep the template in sync with both files.
 
 ## Architecture
 
@@ -28,16 +32,15 @@ Run `pnpm test` for Vitest, `pnpm test:db:all` for database and concurrency test
 - The launch time controls the sales landing and new checkout orders in all environments; there is no checkout environment kill switch. Opening sales closes new waitlist registrations, but never gates webhooks or existing notification workers. Merging and deploying after the launch time opens sales without a separate switch.
 - Server components by default; `'use client'` only on interactive components such as `standalone-header`, `cart/cart-provider`, `cart/cart-drawer`, `cart/cart-page-client`, `home/product-purchase`, and `motion/reveal`
 - Path alias `@/*` → project root
-- Vercel Analytics via `@vercel/analytics/next` (production only); `components/site-analytics.tsx` strips query strings and fragments from event URLs. Legal approval for analytics without a consent banner remains pending.
+- Railway jobs run as one-shot `pnpm worker:*` commands, separate from the storefront. See [worker scheduling readiness](docs/checkout-launch-status.md#worker-scheduling-readiness) for the waitlist handoff and unscheduled checkout jobs.
 
 ## Supabase
 
-- Env vars: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (legacy fallback `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Never commit key values
+- The public client requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Privileged server operations also require `SUPABASE_SECRET_KEY`. Never commit key values.
 - Local stack: `pnpm exec supabase start`; migrations in `supabase/migrations`, seed in `supabase/seed.sql`
 - Regenerate DB types: `pnpm db:types` (always generate from local migrations; do not hand-edit `lib/database.types.ts`)
 - Database integration tests use pgTAP in `supabase/tests`; run with `pnpm exec supabase test db --local`
 - Order and stock-reservation statuses are runtime constants/types in `lib/order-status.ts`, mirrored by PostgreSQL CHECK constraints; update both when statuses change, and verify database behavior with pgTAP
-- Local env override goes in gitignored `.env.development.local`; it is not loaded by `pnpm build` (the client is created lazily at request time)
 - The remote project is linked: never run `db reset --linked` or `db push` without explicit approval
 
 ## Key conventions

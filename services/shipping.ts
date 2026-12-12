@@ -10,6 +10,7 @@ import {
 	type ShippingQuoteRequest,
 } from "@/schemas/shipping";
 import { calculateShippingPrice } from "@/services/shipping-pricing";
+import { getSencloudOriginPostalCodeEnv } from "@/config/env/server";
 
 function buildParcel() {
 	const parcel = SHIPPING_CONFIG.parcel;
@@ -31,7 +32,8 @@ function buildParcel() {
 export async function getShippingQuote(input: ShippingQuoteRequest) {
 	const request = shippingQuoteRequestSchema.parse(input);
 
-	const originPostalCode = process.env.SENDCLOUD_ORIGIN_POSTAL_CODE;
+	const originPostalCode =
+		getSencloudOriginPostalCodeEnv().sendlcoudOriginPostalCode;
 
 	if (!originPostalCode) {
 		throw new Error("Missing Sendcloud origin postal code");

@@ -2,6 +2,18 @@
 
 This is a draft procedure for the business owner to validate before sales, not evidence that production, Stripe notifications, or Sendcloud are configured. Never expose customer details, tokens, or API keys in logs or public channels.
 
+## Environment setup
+
+Use [`.env.example`](../.env.example) as the checklist. For a new local setup, copy it to `.env.development.local`; if that file already exists, compare the variable names and add only the missing entries.
+
+Within each environment, point `NEXT_PUBLIC_SUPABASE_URL` (storefront) and `PUBLIC_SUPABASE_URL` (server and workers) at the same Supabase project or branch. Use its matching publishable and secret keys, and keep `SUPABASE_SECRET_KEY` server-side. Preview can use a separate staging project or persistent branch; local integration tests require both URLs to point to the local Supabase stack.
+
+- **Local development:** Keep `APP_ENV=development` and `APP_URL=http://localhost:3000`. Start local Supabase with `pnpm exec supabase start`, fill in the three `NEXT_PUBLIC_*` settings using local Supabase and Stripe test credentials, then run `pnpm dev`. Add server credentials from the matching sections of the template for the features you exercise.
+- **Build and deployment:** `pnpm build` does not load `.env.development.local`. Set `APP_ENV` and all three `NEXT_PUBLIC_*` variables in the build environment. Next.js embeds the public values in the browser bundle, so rebuild when they change. Provide `APP_ENV`, the storefront's actual `APP_URL`, and the required server secrets in the target service's environment.
+- **Preview and production:** Set `APP_ENV` explicitly to `preview` or `production`. Both enforce rate limiting and need the Upstash REST URL, token, and `RATE_LIMIT_HASH_SECRET`. Development skips this check. `APP_ENV` does not open or close sales; the launch date controls that.
+- **Railway web service:** Use Node 24, `pnpm build` and `pnpm start`, without a cron schedule. Test a shipping quote through the public preview domain without supplying an IP header: waitlist, shipping and checkout rely on the edge setting `X-Real-IP` and return `503 IP_UNAVAILABLE` when it is missing or invalid.
+- **Railway workers:** Use separate one-shot services. See [worker scheduling readiness](checkout-launch-status.md#worker-scheduling-readiness) for commands, schedules and the cutover procedure. Direct commands do not use `CRON_SECRET`. Only set it on the web service if you need bearer-authenticated manual calls to `/api/cron/*`; leaving it empty disables those HTTP calls.
+
 ## Before opening sales
 
 - Confirm the deployment contains the approved images before updating the production product's `image_paths`. Verify the page and cart after the update. Do not change production without approval.

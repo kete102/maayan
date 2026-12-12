@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	createClient: vi.fn(),
@@ -6,7 +6,11 @@ const mocks = vi.hoisted(() => ({
 	maybeSingle: vi.fn(),
 }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.createClient }));
-import { getStorefrontProduct } from "@/lib/storefront-product";
+
+async function getStorefrontProduct(slug: string) {
+	const storefront = await import("@/lib/storefront-product");
+	return storefront.getStorefrontProduct(slug);
+}
 
 const product = {
 	id: "00000000-0000-4000-8000-000000000001",
@@ -24,12 +28,14 @@ const product = {
 	created_at: "2026-01-01T00:00:00Z",
 	updated_at: "2026-01-01T00:00:00Z",
 };
-function configure() {
+beforeEach(() => {
+	vi.resetModules();
 	vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://localhost:54321");
 	vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "public-key");
+	vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "pk_test_fixture");
 	mocks.createClient.mockReturnValue({ rpc: mocks.rpc });
 	mocks.rpc.mockReturnValue({ maybeSingle: mocks.maybeSingle });
-}
+});
 afterEach(() => {
 	vi.unstubAllEnvs();
 	vi.unstubAllGlobals();
@@ -37,7 +43,6 @@ afterEach(() => {
 
 describe("public storefront product", () => {
 	it("reads the requested product using the public key", async () => {
-		configure();
 		mocks.maybeSingle.mockResolvedValueOnce({ data: product, error: null });
 		expect(await getStorefrontProduct("origen")).toEqual(product);
 		expect(mocks.createClient).toHaveBeenCalledWith(
@@ -50,7 +55,6 @@ describe("public storefront product", () => {
 		});
 	});
 	it("passes other requested slugs to the public RPC", async () => {
-		configure();
 		mocks.maybeSingle.mockResolvedValueOnce({
 			data: { ...product, slug: "otra-edicion" },
 			error: null,
@@ -63,7 +67,6 @@ describe("public storefront product", () => {
 		});
 	});
 	it("fails closed if the product is absent, inactive or the query fails", async () => {
-		configure();
 		mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
 		expect(await getStorefrontProduct("origen")).toBeNull();
 		mocks.maybeSingle.mockResolvedValueOnce({
@@ -77,28 +80,20 @@ describe("public storefront product", () => {
 		});
 		expect(await getStorefrontProduct("origen")).toBeNull();
 	});
-	it("does not fall back to service credentials when the public key is missing", async () => {
-		vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://localhost:54321");
-		vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
-		vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
-		vi.stubEnv("SUPABASE_SECRET_KEY", "private-key");
-		expect(await getStorefrontProduct("origen")).toBeNull();
-		expect(mocks.createClient).not.toHaveBeenCalled();
-	});
-	it("accepts the legacy public key if the publishable key is empty", async () => {
-		configure();
-		vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
-		vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "legacy-public-key");
-		mocks.maybeSingle.mockResolvedValueOnce({ data: product, error: null });
-		expect(await getStorefrontProduct("origen")).toEqual(product);
-		expect(mocks.createClient).toHaveBeenCalledWith(
-			"http://localhost:54321",
-			"legacy-public-key",
-			expect.any(Object)
-		);
-	});
+	it.each(["SUPABASE_SECRET_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY"] as const)(
+		"rejects missing publishable credentials even when %s is configured",
+		async (otherKey) => {
+			vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+			vi.stubEnv("SUPABASE_SECRET_KEY", undefined);
+			vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", undefined);
+			vi.stubEnv(otherKey, "test-only-key");
+			await expect(getStorefrontProduct("origen")).rejects.toMatchObject({
+				issues: [{ path: ["supabasePublishableKey"] }],
+			});
+			expect(mocks.createClient).not.toHaveBeenCalled();
+		}
+	);
 	it("does not cache product availability across requests", async () => {
-		configure();
 		const mockFetch = vi
 			.fn()
 			.mockResolvedValue(new Response(null, { status: 200 }));

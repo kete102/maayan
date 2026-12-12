@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { usesLocalSupabase } from "../support/local-supabase.mjs";
 
 const { retrieveSession, retrieveIntent } = vi.hoisted(() => ({
 	retrieveSession: vi.fn(),
@@ -35,9 +36,7 @@ function db(sql: string) {
 describe.skipIf(!enabled)("reconciliation with local PostgreSQL", () => {
 	beforeAll(() => {
 		if (
-			!/^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(
-				process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""
-			) ||
+			!usesLocalSupabase() ||
 			!/^sk_test_/.test(process.env.STRIPE_SECRET_KEY ?? "")
 		)
 			throw new Error(

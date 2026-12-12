@@ -44,7 +44,7 @@ const payload = {
 };
 
 beforeEach(() => {
-	vi.stubEnv("MAAYAN_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
+	vi.stubEnv("RESEND_EMAIL_FROM", "MAAYAN <info@maayan.shop>");
 	vi.stubEnv("ORDER_NOTIFICATION_EMAIL", "orders@example.com");
 	vi.stubEnv("RESEND_API_KEY", "test-key");
 	rpc.mockReset().mockImplementation((name: string) => {
@@ -123,16 +123,15 @@ describe("order notification outbox", () => {
 		expect(send).toHaveBeenCalledWith("test-key", id, payload);
 	});
 
-	it("does not mark a provider attempt when configuration is absent", async () => {
-		vi.stubEnv("RESEND_API_KEY", undefined);
-		const result = await processOrderNotifications();
-		expect(result.retry).toBe(1);
-		expect(send).not.toHaveBeenCalled();
-		expect(rpc).not.toHaveBeenCalledWith(
-			"start_order_notification_send",
-			expect.anything()
-		);
-	});
+	it.each(["RESEND_API_KEY", "RESEND_EMAIL_FROM", "ORDER_NOTIFICATION_EMAIL"])(
+		"does not claim notifications when %s is missing",
+		async (key) => {
+			vi.stubEnv(key, undefined);
+			await expect(processOrderNotifications()).rejects.toThrow(key);
+			expect(rpc).not.toHaveBeenCalled();
+			expect(send).not.toHaveBeenCalled();
+		}
+	);
 
 	it("marks malformed order snapshots for review without sending", async () => {
 		rpc.mockImplementation((name: string) =>

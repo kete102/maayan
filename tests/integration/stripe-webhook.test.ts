@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { usesLocalSupabase } from "../support/local-supabase.mjs";
 
 const { retrieveSession, retrieveIntent } = vi.hoisted(() => ({
 	retrieveSession: vi.fn(),
@@ -82,9 +83,7 @@ function signedRequest(eventId: string, type: string, session: object) {
 describe.skipIf(!enabled)("signed webhook with local PostgreSQL", () => {
 	beforeAll(() => {
 		if (
-			!/^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(
-				process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""
-			) ||
+			!usesLocalSupabase() ||
 			!/^sk_test_/.test(process.env.STRIPE_SECRET_KEY ?? "")
 		)
 			throw new Error(
